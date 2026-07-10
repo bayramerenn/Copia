@@ -2,6 +2,8 @@
 
 A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu bar agent (no Dock icon) and shows your clipboard history in a floating panel with a global shortcut.
 
+![The Copia panel showing image, rich text, and link cards with pinboard tabs](docs/panel.png)
+
 ## Features
 
 - **Automatic capture** — everything you copy (plain text, rich text, images, files, URLs) is captured automatically. No extra keystrokes needed.
