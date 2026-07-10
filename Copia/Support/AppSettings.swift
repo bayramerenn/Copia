@@ -1,0 +1,71 @@
+import Defaults
+import Foundation
+
+/// Where a chosen item is delivered when the user activates it.
+enum PasteTarget: String, Defaults.Serializable, CaseIterable {
+    /// Writes to the pasteboard, restores focus, and synthesizes Cmd+V.
+    case activeApp
+    /// Only copies to the pasteboard; no Cmd+V is synthesized.
+    case clipboard
+}
+
+/// How long history is retained; older items are pruned.
+enum HistoryRetention: String, Defaults.Serializable, CaseIterable {
+    /// Items older than one day are pruned.
+    case day
+    /// Items older than one week are pruned.
+    case week
+    /// Items older than one month (30 days) are pruned.
+    case month
+    /// Items older than one year (365 days) are pruned.
+    case year
+    /// No pruning; history is kept forever.
+    case forever
+
+    /// The age cutoff in seconds; items older than this are pruned. `nil` means never.
+    var maxAge: TimeInterval? {
+        switch self {
+        case .day: return 60 * 60 * 24
+        case .week: return 60 * 60 * 24 * 7
+        case .month: return 60 * 60 * 24 * 30
+        case .year: return 60 * 60 * 24 * 365
+        case .forever: return nil
+        }
+    }
+}
+
+/// App-wide user preferences persisted via the Defaults library.
+extension Defaults.Keys {
+    // MARK: General
+
+    /// Whether the app launches automatically at login.
+    static let openAtLogin = Key<Bool>("openAtLogin", default: true)
+
+    /// Whether the menu bar status icon is shown.
+    static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
+
+    /// Where an activated item is pasted.
+    static let pasteTarget = Key<PasteTarget>("pasteTarget", default: .activeApp)
+
+    /// Whether to always paste as plain text (stripping formatting).
+    static let alwaysPlainText = Key<Bool>("alwaysPlainText", default: false)
+
+    /// Whether to play a sound effect on a successful paste.
+    static let soundEffects = Key<Bool>("soundEffects", default: false)
+
+    /// How long clipboard history is retained.
+    static let historyRetention = Key<HistoryRetention>("historyRetention", default: .month)
+
+    // MARK: Privacy
+
+    /// Whether to skip content flagged as confidential (passwords).
+    /// nonisolated: PasteboardReader reads this from outside the main actor.
+    nonisolated static let ignoreConfidentialContent = Key<Bool>("ignoreConfidentialContent", default: true)
+
+    /// Bundle identifiers of applications whose copied content is never stored.
+    /// nonisolated: PasteboardReader reads this from outside the main actor.
+    nonisolated static let ignoredAppBundleIds = Key<[String]>(
+        "ignoredAppBundleIds",
+        default: ["com.apple.keychainaccess", "com.apple.Passwords"]
+    )
+}

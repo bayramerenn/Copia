@@ -1,0 +1,140 @@
+import AppKit
+import Defaults
+
+/// Application delegate that constructs all components and wires them together.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Polls the pasteboard and captures new clips.
+    private var monitor: ClipboardMonitor!
+    /// Owns the floating panel that displays the clipboard history.
+    private var panelController: PanelController!
+    /// The repository backing history storage; shared with the settings UI.
+    private var repository: ClipRepository!
+    /// The menu bar status item used to toggle the panel and show the menu.
+    private var statusItem: NSStatusItem?
+    /// Observation token for the "show in menu bar" preference.
+    private var showInMenuBarObservation: Defaults.Observation?
+
+    /// Sets up the database, stores, monitor, hotkey, and status item once the app finishes launching.
+    ///
+    /// Enforces a single running instance and logs any startup failure.
+    /// - Parameter notification: The launch notification sent by AppKit.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Single-instance guard: quit if another copy with the same bundle id is running.
+        let bundleId = Bundle.main.bundleIdentifier ?? ""
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
+            .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+        if !others.isEmpty {
+            NSApp.terminate(nil)
+            return
+        }
+        do {
+            let queue = try AppDatabase.makeQueue()
+            let repository = ClipRepository(queue: queue)
+            self.repository = repository
+            AppEnvironment.shared.repository = repository
+            let blobStore = try BlobStore()
+            let reader = PasteboardReader(blobStore: blobStore)
+
+            monitor = ClipboardMonitor(reader: reader, repository: repository)
+            let paster = Paster(monitor: monitor, repository: repository)
+            panelController = PanelController(repository: repository, paster: paster, monitor: monitor)
+
+            monitor.onNewItem = { [weak self] in
+                // Cheap pruning after each capture (a single DELETE + blob cleanup).
+                self?.pruneHistory()
+                self?.panelController.refreshIfVisible()
+            }
+            monitor.start()
+            HotkeyManager.setUp(
+                onToggle: { [weak self] in self?.panelController.toggle() },
+                onNextBoard: { [weak self] in self?.panelController.showNextBoard() },
+                onPreviousBoard: { [weak self] in self?.panelController.showPreviousBoard() },
+                onCopySelected: { [weak self] in self?.panelController.copySelected() }
+            )
+            observeMenuBarPreference()
+            // Sync with settings at launch: login item + prune old items.
+            LoginItemManager.setEnabled(Defaults[.openAtLogin])
+            pruneHistory()
+        } catch {
+            NSLog("Copia: startup error: \(error)")
+        }
+    }
+
+    /// Prunes old (non-pinned) items according to the retention preference.
+    private func pruneHistory() {
+        try? repository?.prune(olderThan: Defaults[.historyRetention].maxAge)
+    }
+
+    // MARK: Show in Menu Bar
+
+    /// Observes the "Show in Menu Bar" preference and adds/removes the status item accordingly.
+    private func observeMenuBarPreference() {
+        showInMenuBarObservation = Defaults.observe(.showInMenuBar) { [weak self] change in
+            self?.applyMenuBarVisibility(change.newValue)
+        }
+        applyMenuBarVisibility(Defaults[.showInMenuBar])
+    }
+
+    /// Creates or removes the menu bar status item to match the requested visibility.
+    /// The global hotkey and the in-panel Settings remain accessible either way,
+    /// so the user is never locked out even when the icon is hidden.
+    /// - Parameter visible: Whether the status item should be shown.
+    private func applyMenuBarVisibility(_ visible: Bool) {
+        if visible {
+            guard statusItem == nil else { return }
+            setUpStatusItem()
+        } else if let statusItem {
+            NSStatusBar.system.removeStatusItem(statusItem)
+            self.statusItem = nil
+        }
+    }
+
+    // MARK: Menu bar status item
+
+    /// Creates the menu bar status item and configures its icon and click handling.
+    ///
+    /// Left-click toggles the panel; right-click shows the Settings/Quit menu.
+    private func setUpStatusItem() {
+        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        self.statusItem = statusItem
+        if let button = statusItem.button {
+            button.image = NSImage(systemSymbolName: "doc.on.clipboard",
+                                   accessibilityDescription: "Paste")
+            button.target = self
+            button.action = #selector(statusItemClicked)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
+    }
+
+    /// Handles clicks on the status item: right-click shows the menu, left-click toggles the panel.
+    @objc private func statusItemClicked() {
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            showStatusMenu()
+        } else {
+            panelController.toggle()
+        }
+    }
+
+    /// Builds and displays the status item's Settings/Quit menu, then detaches it so left-click keeps working.
+    private func showStatusMenu() {
+        let menu = NSMenu()
+        let settings = NSMenuItem(title: "Settings…",
+                                  action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit Copia",
+                                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        // Temporary menu assignment: removed once the menu closes so left-click keeps working.
+        statusItem?.menu = menu
+        statusItem?.button?.performClick(nil)
+        statusItem?.menu = nil
+    }
+
+    /// Activates the app and opens the SwiftUI Settings window.
+    @objc private func openSettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+    }
+}

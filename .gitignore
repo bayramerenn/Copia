@@ -1,0 +1,15 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+
+# SPM
+.swiftpm/
+.build/
+
+# macOS
+.DS_Store

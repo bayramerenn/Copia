@@ -6,14 +6,20 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F1DB25492FFFA1510084A02D /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0001 /* GRDB */; };
+		F1DB254A2FFFA1510084A02D /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0002 /* KeyboardShortcuts */; };
+		F1DB254B2FFFA1510084A02D /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0003 /* Defaults */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
-		F1DB25142FFF9F5D0084A02D /* Paste.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Paste.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1DB25142FFF9F5D0084A02D /* Copia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Copia.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		F1DB25162FFF9F5D0084A02D /* Paste */ = {
+		F1DB25162FFF9F5D0084A02D /* Copia */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Paste;
+			path = Copia;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -23,6 +29,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1DB254B2FFFA1510084A02D /* Defaults in Frameworks */,
+				F1DB254A2FFFA1510084A02D /* KeyboardShortcuts in Frameworks */,
+				F1DB25492FFFA1510084A02D /* GRDB in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -32,7 +41,7 @@
 		F1DB250B2FFF9F5D0084A02D = {
 			isa = PBXGroup;
 			children = (
-				F1DB25162FFF9F5D0084A02D /* Paste */,
+				F1DB25162FFF9F5D0084A02D /* Copia */,
 				F1DB25152FFF9F5D0084A02D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -40,7 +49,7 @@
 		F1DB25152FFF9F5D0084A02D /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				F1DB25142FFF9F5D0084A02D /* Paste.app */,
+				F1DB25142FFF9F5D0084A02D /* Copia.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,9 +57,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		F1DB25132FFF9F5D0084A02D /* Paste */ = {
+		F1DB25132FFF9F5D0084A02D /* Copia */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = F1DB251F2FFF9F5F0084A02D /* Build configuration list for PBXNativeTarget "Paste" */;
+			buildConfigurationList = F1DB251F2FFF9F5F0084A02D /* Build configuration list for PBXNativeTarget "Copia" */;
 			buildPhases = (
 				F1DB25102FFF9F5D0084A02D /* Sources */,
 				F1DB25112FFF9F5D0084A02D /* Frameworks */,
@@ -61,13 +70,16 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				F1DB25162FFF9F5D0084A02D /* Paste */,
+				F1DB25162FFF9F5D0084A02D /* Copia */,
 			);
-			name = Paste;
+			name = Copia;
 			packageProductDependencies = (
+				A100000000000000000B0001 /* GRDB */,
+				A100000000000000000B0002 /* KeyboardShortcuts */,
+				A100000000000000000B0003 /* Defaults */,
 			);
-			productName = Paste;
-			productReference = F1DB25142FFF9F5D0084A02D /* Paste.app */;
+			productName = Copia;
+			productReference = F1DB25142FFF9F5D0084A02D /* Copia.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -85,7 +97,7 @@
 					};
 				};
 			};
-			buildConfigurationList = F1DB250F2FFF9F5D0084A02D /* Build configuration list for PBXProject "Paste" */;
+			buildConfigurationList = F1DB250F2FFF9F5D0084A02D /* Build configuration list for PBXProject "Copia" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -94,12 +106,17 @@
 			);
 			mainGroup = F1DB250B2FFF9F5D0084A02D;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A100000000000000000A0001 /* XCRemoteSwiftPackageReference "GRDB" */,
+				A100000000000000000A0002 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
+				A100000000000000000A0003 /* XCRemoteSwiftPackageReference "Defaults" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F1DB25152FFF9F5D0084A02D /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				F1DB25132FFF9F5D0084A02D /* Paste */,
+				F1DB25132FFF9F5D0084A02D /* Copia */,
 			);
 		};
 /* End PBXProject section */
@@ -159,7 +176,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = Q3AY3CJ5UB;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -178,11 +197,12 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -222,7 +242,9 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = Q3AY3CJ5UB;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -235,10 +257,11 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 			};
 			name = Release;
@@ -251,18 +274,21 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.Paste;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.Copia;
+				PRODUCT_NAME = Copia;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -281,18 +307,21 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_APP_SANDBOX = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.Paste;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.Copia;
+				PRODUCT_NAME = Copia;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -306,7 +335,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		F1DB250F2FFF9F5D0084A02D /* Build configuration list for PBXProject "Paste" */ = {
+		F1DB250F2FFF9F5D0084A02D /* Build configuration list for PBXProject "Copia" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F1DB251D2FFF9F5F0084A02D /* Debug */,
@@ -315,7 +344,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F1DB251F2FFF9F5F0084A02D /* Build configuration list for PBXNativeTarget "Paste" */ = {
+		F1DB251F2FFF9F5F0084A02D /* Build configuration list for PBXNativeTarget "Copia" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F1DB25202FFF9F5F0084A02D /* Debug */,
@@ -325,6 +354,51 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A100000000000000000A0001 /* XCRemoteSwiftPackageReference "GRDB" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+		A100000000000000000A0002 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+		A100000000000000000A0003 /* XCRemoteSwiftPackageReference "Defaults" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/Defaults";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A100000000000000000B0001 /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A100000000000000000A0001 /* XCRemoteSwiftPackageReference "GRDB" */;
+			productName = GRDB;
+		};
+		A100000000000000000B0002 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A100000000000000000A0002 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
+		};
+		A100000000000000000B0003 /* Defaults */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A100000000000000000A0003 /* XCRemoteSwiftPackageReference "Defaults" */;
+			productName = Defaults;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F1DB250C2FFF9F5D0084A02D /* Project object */;
 }

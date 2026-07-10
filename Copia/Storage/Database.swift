@@ -1,0 +1,74 @@
+import Foundation
+import GRDB
+
+/// Manages the GRDB `DatabaseQueue` setup and migrations.
+/// Data is stored under Application Support/Copia/.
+nonisolated enum AppDatabase {
+    /// Returns the Application Support/Copia directory (creating it if it does not exist).
+    /// - Returns: The URL of the support directory.
+    /// - Throws: An error if the directory cannot be located or created.
+    static func supportDirectory() throws -> URL {
+        let base = try FileManager.default.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+        let dir = base.appendingPathComponent("Copia", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Opens the SQLite database queue and runs all pending migrations.
+    /// - Returns: A ready-to-use, migrated `DatabaseQueue`.
+    /// - Throws: An error if the queue cannot be opened or migrations fail.
+    static func makeQueue() throws -> DatabaseQueue {
+        let url = try supportDirectory().appendingPathComponent("paste.sqlite")
+        let queue = try DatabaseQueue(path: url.path)
+        try migrator.migrate(queue)
+        return queue
+    }
+
+    /// The migrator defining the database schema across versioned migrations.
+    private static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+
+        migrator.registerMigration("v1") { db in
+            try db.create(table: "clipItem") { t in
+                t.column("id", .text).primaryKey()
+                t.column("kind", .text).notNull()
+                t.column("textContent", .text)
+                t.column("blobPath", .text)
+                t.column("previewText", .text)
+                t.column("sourceAppId", .text)
+                t.column("sourceAppName", .text)
+                t.column("contentHash", .text).notNull().indexed()
+                t.column("isPinned", .boolean).notNull().defaults(to: false)
+                t.column("createdAt", .datetime).notNull()
+                t.column("lastUsedAt", .datetime).notNull().indexed()
+            }
+
+            // External-content FTS5 table over clipItem's content; kept in sync via triggers.
+            try db.create(virtualTable: "clipItem_fts", using: FTS5()) { t in
+                t.synchronize(withTable: "clipItem")
+                t.column("textContent")
+                t.column("previewText")
+                t.column("sourceAppName")
+            }
+        }
+
+        migrator.registerMigration("v2-boards") { db in
+            try db.create(table: "board") { t in
+                t.column("id", .text).primaryKey()
+                t.column("name", .text).notNull()
+                t.column("colorHex", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+            }
+            try db.alter(table: "clipItem") { t in
+                t.add(column: "boardId", .text).indexed()
+            }
+        }
+
+        return migrator
+    }
+}

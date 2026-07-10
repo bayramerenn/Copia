@@ -1,0 +1,353 @@
+import AppKit
+import Defaults
+import KeyboardShortcuts
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The sections shown in the settings window's sidebar.
+private enum SettingsSection: String, CaseIterable, Identifiable {
+    /// The general settings pane.
+    case general
+    /// The privacy settings pane.
+    case privacy
+    /// The keyboard shortcuts pane.
+    case shortcuts
+
+    /// The stable identifier used by SwiftUI lists.
+    var id: String { rawValue }
+
+    /// The sidebar label shown to the user.
+    var title: String {
+        switch self {
+        case .general: return "General"
+        case .privacy: return "Privacy"
+        case .shortcuts: return "Shortcuts"
+        }
+    }
+
+    /// The SF Symbol shown next to the label in the sidebar.
+    var icon: String {
+        switch self {
+        case .general: return "gearshape"
+        case .privacy: return "hand.raised.fill"
+        case .shortcuts: return "keyboard"
+        }
+    }
+}
+
+/// Settings window with a sidebar on the left and the selected pane on the right.
+struct SettingsView: View {
+    /// The currently selected sidebar section.
+    @State private var selection: SettingsSection = .general
+
+    /// Renders the split-view settings window.
+    var body: some View {
+        NavigationSplitView {
+            List(SettingsSection.allCases, selection: $selection) { section in
+                Label(section.title, systemImage: section.icon)
+                    .tag(section)
+            }
+            .navigationSplitViewColumnWidth(180)
+        } detail: {
+            switch selection {
+            case .general: GeneralSettingsView()
+            case .privacy: PrivacySettingsView()
+            case .shortcuts: ShortcutsSettingsView()
+            }
+        }
+        .frame(width: 640, height: 480)
+    }
+}
+
+// MARK: - General
+
+/// General pane: lifecycle, paste behavior, and history retention.
+struct GeneralSettingsView: View {
+    /// Whether the app launches at login.
+    @Default(.openAtLogin) private var openAtLogin
+    /// Whether the menu bar icon is shown.
+    @Default(.showInMenuBar) private var showInMenuBar
+    /// Where an activated item is pasted.
+    @Default(.pasteTarget) private var pasteTarget
+    /// Whether formatting is always stripped on paste.
+    @Default(.alwaysPlainText) private var alwaysPlainText
+    /// Whether a sound plays on a successful paste.
+    @Default(.soundEffects) private var soundEffects
+    /// How long history is retained.
+    @Default(.historyRetention) private var historyRetention
+
+    /// Whether the erase-history confirmation alert is shown.
+    @State private var showEraseConfirm = false
+    /// Whether pinned items are also removed when erasing.
+    @State private var eraseIncludesPinned = false
+
+    /// Renders the general settings form.
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Open at login", isOn: $openAtLogin)
+                    .onChange(of: openAtLogin) { _, newValue in
+                        LoginItemManager.setEnabled(newValue)
+                    }
+                Toggle("Show in Menu Bar", isOn: $showInMenuBar)
+            }
+
+            Section {
+                Picker("Paste", selection: $pasteTarget) {
+                    Text("To active app").tag(PasteTarget.activeApp)
+                    Text("To clipboard").tag(PasteTarget.clipboard)
+                }
+                .pickerStyle(.radioGroup)
+
+                if pasteTarget == .activeApp && !accessibilityGranted {
+                    Text("Pasting into the active app requires Accessibility permission; until granted, items are only copied to the clipboard.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Toggle("Always paste as Plain Text", isOn: $alwaysPlainText)
+                Toggle("Sound effects", isOn: $soundEffects)
+            }
+
+            Section {
+                Picker("Keep History", selection: $historyRetention) {
+                    Text("Day").tag(HistoryRetention.day)
+                    Text("Week").tag(HistoryRetention.week)
+                    Text("Month").tag(HistoryRetention.month)
+                    Text("Year").tag(HistoryRetention.year)
+                    Text("Forever").tag(HistoryRetention.forever)
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text("Items older than this are deleted automatically. Pinned items are never deleted.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                HStack {
+                    Spacer()
+                    Button("Erase History…", role: .destructive) {
+                        eraseIncludesPinned = false
+                        showEraseConfirm = true
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .confirmationDialog("Erase all clipboard history? This cannot be undone.",
+                            isPresented: $showEraseConfirm, titleVisibility: .visible) {
+            Button("Keep pinned, erase the rest", role: .destructive) {
+                eraseHistory(includingPinned: false)
+            }
+            Button("Erase everything, including pinned", role: .destructive) {
+                eraseHistory(includingPinned: true)
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    /// Whether Accessibility permission is currently granted.
+    private var accessibilityGranted: Bool {
+        AXIsProcessTrusted()
+    }
+
+    /// Erases history (optionally including pinned) and refreshes an open panel.
+    /// - Parameter includingPinned: Whether pinned items are also removed.
+    private func eraseHistory(includingPinned: Bool) {
+        try? AppEnvironment.shared.repository?.deleteAll(includingPinned: includingPinned)
+        AppEnvironment.shared.notifyHistoryChanged()
+    }
+}
+
+// MARK: - Privacy
+
+/// Privacy pane: visibility, link previews, and ignored content/applications.
+struct PrivacySettingsView: View {
+    /// Whether confidential (password) content is skipped.
+    @Default(.ignoreConfidentialContent) private var ignoreConfidentialContent
+    /// The bundle identifiers of applications whose copies are ignored.
+    @Default(.ignoredAppBundleIds) private var ignoredAppBundleIds
+
+    /// The bundle identifier selected in the ignore list (for removal).
+    @State private var selectedApp: String?
+
+    /// Renders the privacy form.
+    var body: some View {
+        Form {
+            Section {
+                toggleRow(
+                    "Ignore confidential content",
+                    "Don't save passwords and other sensitive data when detected.",
+                    isOn: $ignoreConfidentialContent
+                )
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Ignore Applications")
+                            .font(.headline)
+                        Text("Don't save content copied from the applications below.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    ignoreAppsList
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// Builds a toggle row with a title and secondary description.
+    /// - Parameters:
+    ///   - title: The primary label.
+    ///   - description: The secondary explanatory text.
+    ///   - isOn: The bound boolean state.
+    /// - Returns: A configured toggle view.
+    private func toggleRow(_ title: String, _ description: String,
+                           isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(description)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// The ignored-applications list with add/remove controls.
+    private var ignoreAppsList: some View {
+        VStack(spacing: 0) {
+            List(selection: $selectedApp) {
+                ForEach(ignoredAppBundleIds, id: \.self) { bundleId in
+                    HStack(spacing: 8) {
+                        Image(nsImage: Self.icon(for: bundleId))
+                            .resizable()
+                            .frame(width: 20, height: 20)
+                        Text(Self.name(for: bundleId))
+                    }
+                    .tag(bundleId)
+                }
+            }
+            .frame(height: 120)
+            .border(Color(nsColor: .separatorColor))
+
+            HStack(spacing: 0) {
+                Button(action: addApp) {
+                    Image(systemName: "plus").frame(width: 24, height: 20)
+                }
+                Button(action: removeSelectedApp) {
+                    Image(systemName: "minus").frame(width: 24, height: 20)
+                }
+                .disabled(selectedApp == nil)
+                Spacer()
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    /// Prompts for an application and adds its bundle identifier to the ignore list.
+    private func addApp() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        guard panel.runModal() == .OK, let url = panel.url,
+              let bundle = Bundle(url: url),
+              let bundleId = bundle.bundleIdentifier,
+              !ignoredAppBundleIds.contains(bundleId)
+        else { return }
+        ignoredAppBundleIds.append(bundleId)
+    }
+
+    /// Removes the selected application from the ignore list.
+    private func removeSelectedApp() {
+        guard let selectedApp else { return }
+        ignoredAppBundleIds.removeAll { $0 == selectedApp }
+        self.selectedApp = nil
+    }
+
+    /// Returns the application icon for the given bundle identifier.
+    /// - Parameter bundleId: The application's bundle identifier.
+    /// - Returns: The app's icon, or a generic app icon as a fallback.
+    private static func icon(for bundleId: String) -> NSImage {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) {
+            return NSWorkspace.shared.icon(forFile: url.path)
+        }
+        return NSWorkspace.shared.icon(for: .application)
+    }
+
+    /// Returns the display name for the given bundle identifier.
+    /// - Parameter bundleId: The application's bundle identifier.
+    /// - Returns: The app's localized name, or the bundle identifier as a fallback.
+    private static func name(for bundleId: String) -> String {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId)
+        else { return bundleId }
+        return FileManager.default.displayName(atPath: url.path)
+            .replacingOccurrences(of: ".app", with: "")
+    }
+}
+
+// MARK: - Shortcuts
+
+/// Paste.app-style shortcut list: one row per action, with a KeyboardShortcuts recorder on the right.
+struct ShortcutsSettingsView: View {
+    /// Renders the shortcut rows grouped like Paste.app, plus a reset button.
+    var body: some View {
+        Form {
+            Section {
+                ShortcutRow(title: "Activate Copia", name: .togglePanel)
+            } footer: {
+                Text("No extra key is needed to copy; every ⌘C in the system is captured automatically.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                ShortcutRow(title: "Copy selected item", name: .copySelected)
+            } footer: {
+                Text("Copies the selected item to the clipboard without pasting while the panel is open.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                ShortcutRow(title: "Show next Pinboard", name: .showNextBoard)
+                ShortcutRow(title: "Show previous Pinboard", name: .showPreviousBoard)
+            }
+
+            Section {
+                HStack {
+                    Spacer()
+                    Button("Reset shortcuts to default…") {
+                        KeyboardShortcuts.reset(.togglePanel, .copySelected,
+                                                .showNextBoard, .showPreviousBoard)
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// A single shortcut row: title on the left, editable recorder on the right.
+private struct ShortcutRow: View {
+    /// The human-readable action label shown on the left.
+    let title: String
+    /// The named shortcut this row records and edits.
+    let name: KeyboardShortcuts.Name
+
+    /// Renders the labeled shortcut recorder row.
+    var body: some View {
+        HStack {
+            Text(title)
+            Spacer()
+            KeyboardShortcuts.Recorder(for: name)
+        }
+    }
+}
