@@ -115,6 +115,9 @@ struct PanelView: View {
     /// Whether the "new board" creation popover is currently presented.
     @State private var showNewBoardPopover = false
 
+    /// The board whose edit popover is currently presented, or nil when none is open.
+    @State private var editingBoard: Board?
+
     /// The row of board (category) chips, including the built-in Clipboard
     /// History chip and a button to create a new board.
     private var boardChips: some View {
@@ -139,8 +142,22 @@ struct PanelView: View {
                             onDropItem: { id in model.assign(itemId: id, toBoard: board.id) }
                         )
                         .contextMenu {
+                            Button("Edit Board…") {
+                                editingBoard = board
+                            }
                             Button("Delete Board", role: .destructive) {
                                 model.deleteBoard(board)
+                            }
+                        }
+                        .popover(isPresented: Binding(
+                            get: { editingBoard?.id == board.id },
+                            set: { if !$0 { editingBoard = nil } }
+                        ), arrowEdge: .bottom) {
+                            BoardFormPopover(title: "Edit Board", submitLabel: "Save",
+                                             initialName: board.name,
+                                             initialColor: board.colorHex) { name, colorHex in
+                                model.updateBoard(board, name: name, colorHex: colorHex)
+                                editingBoard = nil
                             }
                         }
                     }
@@ -160,7 +177,7 @@ struct PanelView: View {
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showNewBoardPopover, arrowEdge: .bottom) {
-                NewBoardPopover { name, colorHex in
+                BoardFormPopover { name, colorHex in
                     model.createBoard(name: name, colorHex: colorHex)
                     showNewBoardPopover = false
                 }
@@ -168,6 +185,10 @@ struct PanelView: View {
             .onChange(of: showNewBoardPopover) { _, isOpen in
                 // The panel's keyboard shortcuts are disabled while the popover is open.
                 model.isModalOpen = isOpen
+            }
+            .onChange(of: editingBoard) { _, board in
+                // The panel's keyboard shortcuts are disabled while the edit popover is open.
+                model.isModalOpen = (board != nil)
             }
         }
     }

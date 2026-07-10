@@ -65,20 +65,42 @@ struct BoardChip: View {
     }
 }
 
-/// The new-category form opened from the "+" button: name + color selection.
-struct NewBoardPopover: View {
-    /// Called with the entered name and selected color hex when a new board is created.
-    let onCreate: (String, String) -> Void
+/// The board form shown when creating a board from the "+" button or editing
+/// an existing one from its context menu: name + color selection.
+struct BoardFormPopover: View {
+    /// Title displayed above the form ("New Board" or "Edit Board").
+    let title: String
+    /// Label of the submit button ("Create" or "Save").
+    let submitLabel: String
+    /// Called with the entered name and selected color hex on submit.
+    let onSubmit: (String, String) -> Void
 
     /// The board name being typed by the user.
-    @State private var name = ""
-    /// The currently selected color hex, defaulting to the first palette entry.
-    @State private var selectedColor = Board.palette[0]
+    @State private var name: String
+    /// The currently selected color hex.
+    @State private var selectedColor: String
 
-    /// Builds the new-board form with a name field, color swatches, and a create button.
+    /// Creates the form, optionally pre-filled with an existing board's values.
+    /// - Parameters:
+    ///   - title: Title displayed above the form.
+    ///   - submitLabel: Label of the submit button.
+    ///   - initialName: The name to pre-fill; empty when creating a new board.
+    ///   - initialColor: The color hex to pre-select; defaults to the first palette entry.
+    ///   - onSubmit: Called with the entered name and selected color hex on submit.
+    init(title: String = "New Board", submitLabel: String = "Create",
+         initialName: String = "", initialColor: String = Board.palette[0],
+         onSubmit: @escaping (String, String) -> Void) {
+        self.title = title
+        self.submitLabel = submitLabel
+        self.onSubmit = onSubmit
+        _name = State(initialValue: initialName)
+        _selectedColor = State(initialValue: initialColor)
+    }
+
+    /// Builds the board form with a name field, color swatches, and a submit button.
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("New Board")
+            Text(title)
                 .font(.headline)
             TextField("Board name", text: $name)
                 .textFieldStyle(.roundedBorder)
@@ -96,17 +118,17 @@ struct NewBoardPopover: View {
                         .onTapGesture { selectedColor = hex }
                 }
             }
-            Button("Create", action: create)
+            Button(submitLabel, action: create)
                 .keyboardShortcut(.defaultAction)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding(16)
     }
 
-    /// Validates the trimmed name and forwards it with the selected color to `onCreate`.
+    /// Validates the trimmed name and forwards it with the selected color to `onSubmit`.
     private func create() {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        onCreate(name, selectedColor)
+        onSubmit(name, selectedColor)
     }
 }
 

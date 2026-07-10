@@ -126,6 +126,18 @@ final class PanelViewModel {
         reload()
     }
 
+    /// Updates the given board's name and color, then reloads.
+    /// No-op if the trimmed name is empty.
+    /// - Parameters:
+    ///   - board: The board to update.
+    ///   - name: The new display name.
+    ///   - colorHex: The new color as a hex string.
+    func updateBoard(_ board: Board, name: String, colorHex: String) {
+        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        try? repository.updateBoard(id: board.id, name: name, colorHex: colorHex)
+        reload()
+    }
+
     /// Deletes the given board and reloads; clears the selection if the deleted
     /// board was currently selected.
     /// - Parameter board: The board to delete.

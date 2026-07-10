@@ -199,6 +199,19 @@ nonisolated final class ClipRepository: Sendable {
         return board
     }
 
+    /// Updates an existing board's name and color.
+    /// - Parameters:
+    ///   - id: The identifier of the board to update.
+    ///   - name: The new display name of the board.
+    ///   - colorHex: The new color as a hex string (without a leading "#").
+    /// - Throws: A database error if the write fails.
+    func updateBoard(id: String, name: String, colorHex: String) throws {
+        try queue.write { db in
+            try db.execute(sql: "UPDATE board SET name = ?, colorHex = ? WHERE id = ?",
+                           arguments: [name, colorHex, id])
+        }
+    }
+
     /// Deletes a board; the items inside are not deleted, only their assignments are cleared.
     /// - Parameter id: The identifier of the board to delete.
     /// - Throws: A database error if the write fails.
