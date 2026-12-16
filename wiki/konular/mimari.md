@@ -19,7 +19,7 @@ DI konteyneri (bağımlılıkları otomatik kuran bir çerçeve) yoktur. Her şe
 4. Yapıştırma ve arayüz: `Paster` → `PanelController` (içinde `PanelViewModel` ve SwiftUI `PanelView`).
 5. Kısayollar (`HotkeyManager`), menü çubuğu simgesi, giriş öğesi ve açılışta bir kez geçmiş temizliği.
 
-`Copia/App/CopiaApp.swift` yalnızca SwiftUI `Settings` sahnesini verir; menü çubuğu simgesi SwiftUI değil, `AppDelegate` içindeki bir `NSStatusItem`'dır (sol tık panel, sağ tık Ayarlar/Çıkış menüsü).
+`Copia/App/CopiaApp.swift` yalnızca SwiftUI `Settings` sahnesini verir (asıl Ayarlar penceresini `SettingsWindow` açar, [[kendi-ayarlar-penceresi]]); menü çubuğu simgesi SwiftUI değil, `AppDelegate` içindeki bir `NSStatusItem`'dır (sol tık panel, sağ tık Ayarlar/Çıkış menüsü).
 
 SwiftUI Ayarlar ekranı `AppDelegate`'e ulaşamaz. Bu yüzden `Copia/Support/AppEnvironment.swift` repository'yi paylaşır ve `clipHistoryChanged` bildirimiyle açık paneli yeniler.
 

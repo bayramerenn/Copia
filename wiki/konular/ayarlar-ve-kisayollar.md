@@ -41,11 +41,14 @@ Panel içindeki gezinme, ⌘P, ⌘E, ⌘L gibi tuşlar global değildir; panelin
 
 ## Ayarlar ekranı
 
-`Copia/UI/SettingsView.swift`, solda kenar çubuğu olan tek pencere: **Genel**, **Gizlilik**, **Güvenlik**, **Kısayollar**.
+`Copia/UI/SettingsView.swift`, solda kenar çubuğu olan tek pencere: **Genel**, **Gizlilik**, **Güvenlik**, **Yedekleme**, **Kısayollar**.
+
+Pencereyi SwiftUI'nin `Settings` sahnesi değil `Copia/Support/SettingsWindow.swift` açar; her açılışta o anki masaüstü alanına gelir ve öne çıkar. Panelde ⌘, paneli kapatıp Ayarlar'ı açar. Karar: [[kendi-ayarlar-penceresi]].
 
 - Genel: Erişilebilirlik izninin durumunu gösterir ve geçmişi silme (istenirse sabitlenmişler dahil) sunar. Silme sonrası açık panel `clipHistoryChanged` bildirimiyle yenilenir.
 - Güvenlik: Touch ID kilidini açmak serbesttir, **kapatmak Touch ID ister**; böylece açık bırakılmış bir Mac'te kilit kolayca kaldırılamaz.
+- Yedekleme: yedek parolası, "Back Up Now", "Show in Finder", "Restore from Backup…". Parolayı değiştirmek/kaldırmak Touch ID ister ([[yedekleme]]).
 - Kısayollar: her eylem için kayıt alanı ve varsayılana dön düğmesi.
 - Ayarlar penceresi `AppDelegate` dışında olduğu için repository'ye `AppEnvironment.shared` üzerinden ulaşır.
 
-**İlgili sayfalar:** [[mimari]] · [[panel-ve-yapistirma]] · [[gizlilik]] · [[kilitli-ogeler]] · [[depolama-ve-arama]] · [[teknoloji-yigini]]
+**İlgili sayfalar:** [[yedekleme]] · [[kendi-ayarlar-penceresi]] · [[mimari]] · [[panel-ve-yapistirma]] · [[gizlilik]] · [[kilitli-ogeler]] · [[depolama-ve-arama]] · [[teknoloji-yigini]]

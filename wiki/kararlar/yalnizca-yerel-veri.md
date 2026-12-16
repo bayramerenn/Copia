@@ -15,9 +15,9 @@ guncelleme: 2026-12-17
 - Altyapı basit kalıyor: sunucu yok, kimlik doğrulama yok.
 
 **Sonuçları:**
-- Cihazlar arası senkronizasyon (iCloud vb.) yok. İleride istenirse bu kararın yeniden açılması gerekir.
-- Yedekleme kullanıcının kendi Time Machine/Finder yedeğine kalıyor.
+- Cihazlar arası canlı senkronizasyon yok.
+- 2026-12-17 itibarıyla isteğe bağlı bir istisna var: kullanıcı yedek parolası belirlerse Copia, parolayla şifrelenmiş bir yedek dosyasını iCloud Drive klasörüne yazıyor ([[sifreli-icloud-yedek]]). Copia yine ağa çıkmıyor; dosyayı macOS eşitliyor.
 
 **Elenen seçenekler:** Kayıtlı değil.
 
-**İlgili sayfalar:** [[gizlilik]], [[depolama-ve-arama]], [[blob-deposu]], [[urun]], [[acik-sorular]]
+**İlgili sayfalar:** [[gizlilik]], [[depolama-ve-arama]], [[blob-deposu]], [[urun]], [[acik-sorular]], [[sifreli-icloud-yedek]]

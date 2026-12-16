@@ -87,6 +87,11 @@ extension Defaults.Keys {
     /// Whether the pasteboard is cleared shortly after a locked item is pasted or copied.
     static let clearLockedPaste = Key<Bool>("clearLockedPaste", default: true)
 
+    // MARK: Backup
+
+    /// When the last successful backup to iCloud Drive finished; `nil` if none has been made.
+    static let lastBackupAt = Key<Date?>("lastBackupAt", default: nil)
+
     // MARK: Privacy
 
     /// Whether to skip content flagged as confidential (passwords).

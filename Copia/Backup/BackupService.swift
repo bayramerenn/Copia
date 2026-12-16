@@ -1,0 +1,461 @@
+import CommonCrypto
+import CryptoKit
+import Foundation
+import LocalAuthentication
+import Security
+
+/// Errors thrown by `BackupService`.
+nonisolated enum BackupError: Error, LocalizedError {
+    /// The iCloud Drive folder (CloudDocs) does not exist on this Mac.
+    case iCloudUnavailable
+    /// Locked items exist, but no authenticated `LAContext` was supplied to decrypt them.
+    case authenticationRequired
+    /// Decryption failed: the password is wrong or the file was tampered with.
+    case wrongPassword
+    /// The file is not a Copia backup, is truncated, or has an unknown version.
+    case malformedFile
+
+    /// A short, user-facing description of the error.
+    var errorDescription: String? {
+        switch self {
+        case .iCloudUnavailable:
+            return "iCloud Drive is not available. Turn on iCloud Drive in System Settings."
+        case .authenticationRequired:
+            return "Authentication is required to back up locked items."
+        case .wrongPassword:
+            return "The backup password is incorrect, or the file is damaged."
+        case .malformedFile:
+            return "This file is not a valid Copia backup."
+        }
+    }
+}
+
+/// The outcome of a restore.
+nonisolated struct RestoreSummary: Sendable {
+    /// Number of boards inserted.
+    let boards: Int
+    /// Number of items inserted.
+    let items: Int
+    /// Number of boards and items skipped because a record with the same id already exists.
+    let skipped: Int
+}
+
+/// One clipboard item as stored in a backup: every `ClipItem` field except the
+/// machine-bound `secret` and the local `blobPath`, with plaintext content
+/// (decrypted for locked items) and the blob bytes inlined.
+nonisolated struct BackupItem: Codable, Sendable {
+    /// Unique identifier of the item.
+    var id: String
+    /// The kind of content this item holds.
+    var kind: ClipKind
+    /// Plaintext text content, if any.
+    var textContent: String?
+    /// Plaintext preview text, if any.
+    var previewText: String?
+    /// Bundle identifier of the source application, if known.
+    var sourceAppId: String?
+    /// Display name of the source application, if known.
+    var sourceAppName: String?
+    /// The content hash stored with the item (informational; recomputed on restore).
+    var contentHash: String
+    /// Whether the item is pinned.
+    var isPinned: Bool
+    /// Timestamp of when the item was first captured.
+    var createdAt: Date
+    /// Timestamp of when the item was last used.
+    var lastUsedAt: Date
+    /// The board the item belongs to, if any.
+    var boardId: String?
+    /// The user-given title, if any.
+    var title: String?
+    /// Whether the item was locked; restored items with this flag are re-locked.
+    var isLocked: Bool
+    /// The plaintext blob bytes (image, RTF/HTML, ...), if the item has a blob.
+    var blobData: Data?
+    /// The blob's file extension (without the dot), if the item has a blob.
+    var blobExtension: String?
+}
+
+/// The JSON document encrypted inside a backup file.
+nonisolated struct BackupPayload: Codable, Sendable {
+    /// The payload format version; only `1` is understood.
+    var version: Int = 1
+    /// When the backup was created.
+    var createdAt: Date
+    /// All boards.
+    var boards: [Board]
+    /// All items, with plaintext content.
+    var items: [BackupItem]
+}
+
+/// Writes password-encrypted backups of all boards and items to iCloud Drive and
+/// restores them, possibly on another Mac.
+///
+/// File layout: `magic "COPIABK1" (8 bytes) | salt (16 bytes) | PBKDF2 iterations
+/// (UInt32, big-endian) | AES-GCM combined box`. The key is PBKDF2-HMAC-SHA256 of
+/// the password (32 bytes). The 28-byte header is authenticated as additional data,
+/// so tampering with the salt or iteration count is detected like a wrong password.
+nonisolated struct BackupService: Sendable {
+    /// The 8-byte magic that starts every backup file.
+    private static let magic = Data("COPIABK1".utf8)
+    /// Length of the random PBKDF2 salt in bytes.
+    private static let saltLength = 16
+    /// PBKDF2 iteration count used for new backups.
+    private static let iterations: UInt32 = 600_000
+    /// Upper bound accepted when reading a file, to refuse absurd work factors.
+    private static let maxIterations: UInt32 = 50_000_000
+    /// Total header length: magic, salt and iteration count.
+    private static let headerLength = 8 + 16 + 4
+    /// The payload version this build writes and reads.
+    private static let payloadVersion = 1
+    /// File extension of backup files.
+    private static let fileExtension = "copiabackup"
+    /// Number of backup files kept in the backup directory.
+    private static let keepCount = 7
+
+    /// The repository holding boards and items.
+    private let repository: ClipRepository
+    /// The vault used to decrypt locked items on backup and re-lock them on restore.
+    private let vault: SecureVault
+
+    /// Creates a backup service.
+    /// - Parameters:
+    ///   - repository: The repository to back up from and restore into.
+    ///   - vault: The vault for decrypting and re-locking locked items.
+    init(repository: ClipRepository, vault: SecureVault) {
+        self.repository = repository
+        self.vault = vault
+    }
+
+    // MARK: Location
+
+    /// The backup folder, `~/Library/Mobile Documents/com~apple~CloudDocs/Copia Backups`,
+    /// created on demand.
+    /// - Returns: The folder URL, or `nil` if the iCloud Drive (CloudDocs) folder does not
+    ///   exist or the backup folder cannot be created.
+    static func backupDirectory() -> URL? {
+        let fm = FileManager.default
+        let cloudDocs = fm.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: cloudDocs.path, isDirectory: &isDir), isDir.boolValue else {
+            return nil
+        }
+        let dir = cloudDocs.appendingPathComponent("Copia Backups", isDirectory: true)
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
+            return nil
+        }
+        return dir
+    }
+
+    // MARK: Backup
+
+    /// Whether a backup needs an authenticated context because some items are locked.
+    /// - Returns: `true` when any item is locked.
+    /// - Throws: A database error if the read fails.
+    func needsAuthentication() throws -> Bool {
+        try repository.hasLockedItems()
+    }
+
+    /// Writes a new encrypted backup file to the backup directory, then deletes all
+    /// but the newest seven backup files there.
+    /// - Parameters:
+    ///   - password: The password the backup is encrypted with.
+    ///   - context: An authenticated `LAContext`, required when locked items exist.
+    /// - Returns: The URL of the new backup file.
+    /// - Throws: `BackupError.iCloudUnavailable` if iCloud Drive is missing,
+    ///   `BackupError.authenticationRequired` if locked items exist and `context` is
+    ///   `nil`, or a database, vault, encoding or file error.
+    func backup(password: String, context: LAContext?) throws -> URL {
+        guard let directory = Self.backupDirectory() else { throw BackupError.iCloudUnavailable }
+
+        let snapshot = try repository.fetchAllForBackup()
+        if context == nil, snapshot.items.contains(where: \.isLocked) {
+            throw BackupError.authenticationRequired
+        }
+
+        var items: [BackupItem] = []
+        items.reserveCapacity(snapshot.items.count)
+        for item in snapshot.items {
+            items.append(try backupItem(for: item, context: context))
+        }
+        let payload = BackupPayload(version: Self.payloadVersion, createdAt: Date(),
+                                    boards: snapshot.boards, items: items)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .secondsSince1970
+        let plaintext = try encoder.encode(payload)
+        let fileData = try Self.encrypt(plaintext, password: password)
+
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let url = directory.appendingPathComponent(
+            "Copia-\(formatter.string(from: payload.createdAt)).\(Self.fileExtension)")
+
+        try fileData.write(to: url, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+
+        pruneOldBackups(in: directory)
+        return url
+    }
+
+    /// Converts a stored item into its backup form, decrypting it if it is locked.
+    /// - Parameters:
+    ///   - item: The stored item.
+    ///   - context: An authenticated context, needed only for locked items.
+    /// - Returns: The backup item with plaintext content and inlined blob bytes.
+    /// - Throws: `BackupError.authenticationRequired` if the item is locked and
+    ///   `context` is `nil`, or a vault error if decryption fails.
+    private func backupItem(for item: ClipItem, context: LAContext?) throws -> BackupItem {
+        var text = item.textContent
+        var preview = item.previewText
+        var blobData: Data?
+        var blobExtension: String?
+
+        if item.isLocked {
+            guard let context else { throw BackupError.authenticationRequired }
+            let revealed = try repository.reveal(item, vault: vault, context: context)
+            text = revealed.item.textContent
+            preview = revealed.item.previewText
+            blobData = revealed.blobData
+            blobExtension = revealed.blobExtension
+        } else if let path = item.blobPath, let url = BlobStore.absoluteURL(for: path) {
+            // A missing blob file is tolerated: the item is backed up without it.
+            blobData = try? Data(contentsOf: url)
+            if blobData != nil {
+                blobExtension = url.pathExtension.isEmpty ? nil : url.pathExtension
+            }
+        }
+
+        return BackupItem(id: item.id, kind: item.kind, textContent: text, previewText: preview,
+                          sourceAppId: item.sourceAppId, sourceAppName: item.sourceAppName,
+                          contentHash: item.contentHash, isPinned: item.isPinned,
+                          createdAt: item.createdAt, lastUsedAt: item.lastUsedAt,
+                          boardId: item.boardId, title: item.title, isLocked: item.isLocked,
+                          blobData: blobData, blobExtension: blobExtension)
+    }
+
+    /// Deletes all but the newest `keepCount` backup files in the directory.
+    /// File names embed a sortable timestamp, so name order is age order.
+    /// - Parameter directory: The backup directory.
+    private func pruneOldBackups(in directory: URL) {
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return }
+        let backups = files
+            .filter { $0.pathExtension == Self.fileExtension }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+        for url in backups.dropFirst(Self.keepCount) {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    // MARK: Restore
+
+    /// Restores boards and items from a backup file, merging with existing data:
+    /// boards and items whose id already exists are skipped. Items that were
+    /// locked are re-locked with this Mac's vault right after insertion.
+    /// - Parameters:
+    ///   - url: The backup file to read.
+    ///   - password: The password the backup was encrypted with.
+    /// - Returns: How many boards and items were inserted or skipped.
+    /// - Throws: `BackupError.malformedFile` if the file is not a valid backup,
+    ///   `BackupError.wrongPassword` if decryption fails, or a database, vault or
+    ///   file error. Records restored before an error stay restored.
+    func restore(from url: URL, password: String) throws -> RestoreSummary {
+        let fileData = try Self.readCoordinated(url)
+        let plaintext = try Self.decrypt(fileData, password: password)
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let payload: BackupPayload
+        do {
+            payload = try decoder.decode(BackupPayload.self, from: plaintext)
+        } catch {
+            throw BackupError.malformedFile
+        }
+        guard payload.version == Self.payloadVersion else { throw BackupError.malformedFile }
+
+        let existing = try repository.existingIds()
+        var boardsInserted = 0
+        var itemsInserted = 0
+        var skipped = 0
+
+        for board in payload.boards {
+            if existing.boards.contains(board.id) {
+                skipped += 1
+            } else {
+                try repository.insertRestored(board: board)
+                boardsInserted += 1
+            }
+        }
+        let knownBoards = existing.boards.union(payload.boards.map(\.id))
+
+        for backupItem in payload.items {
+            if existing.items.contains(backupItem.id) {
+                skipped += 1
+                continue
+            }
+            try restoreItem(backupItem, knownBoards: knownBoards)
+            itemsInserted += 1
+        }
+
+        return RestoreSummary(boards: boardsInserted, items: itemsInserted, skipped: skipped)
+    }
+
+    /// Inserts one backup item (writing its blob file) and re-locks it if it was locked.
+    /// If re-locking fails, the plaintext item is deleted again before rethrowing,
+    /// so a formerly locked item never stays readable without authentication.
+    /// - Parameters:
+    ///   - backupItem: The item from the backup.
+    ///   - knownBoards: Ids of boards that exist after restoring boards; a reference to
+    ///     any other board is cleared.
+    /// - Throws: A blob, database or vault error.
+    private func restoreItem(_ backupItem: BackupItem, knownBoards: Set<String>) throws {
+        var blobPath: String?
+        if let data = backupItem.blobData {
+            blobPath = try BlobStore().save(data, fileExtension: backupItem.blobExtension ?? "bin")
+        }
+        let text = backupItem.textContent ?? ""
+        let hashSource = text.isEmpty ? (backupItem.blobData ?? Data()) : Data(text.utf8)
+        let hash = SHA256.hash(data: hashSource).map { String(format: "%02x", $0) }.joined()
+
+        let item = ClipItem(
+            id: backupItem.id,
+            kind: backupItem.kind,
+            textContent: backupItem.textContent,
+            blobPath: blobPath,
+            previewText: backupItem.previewText,
+            sourceAppId: backupItem.sourceAppId,
+            sourceAppName: backupItem.sourceAppName,
+            contentHash: hash,
+            isPinned: backupItem.isPinned,
+            createdAt: backupItem.createdAt,
+            lastUsedAt: backupItem.lastUsedAt,
+            boardId: backupItem.boardId.flatMap { knownBoards.contains($0) ? $0 : nil },
+            title: backupItem.title,
+            isLocked: false,
+            secret: nil
+        )
+
+        do {
+            try repository.insertRestored(item: item)
+        } catch {
+            if let blobPath, let blobURL = BlobStore.absoluteURL(for: blobPath) {
+                try? FileManager.default.removeItem(at: blobURL)
+            }
+            throw error
+        }
+
+        if backupItem.isLocked {
+            do {
+                try repository.lock(itemId: item.id, vault: vault)
+            } catch {
+                try? repository.delete(item)
+                throw error
+            }
+        }
+    }
+
+    /// Reads a file through `NSFileCoordinator`, which asks iCloud Drive to download
+    /// the file first if it has been evicted from local storage.
+    /// - Parameter url: The file to read.
+    /// - Returns: The file's bytes.
+    /// - Throws: A coordination or file read error.
+    private static func readCoordinated(_ url: URL) throws -> Data {
+        var coordinationError: NSError?
+        var result: Result<Data, Error> = .failure(CocoaError(.fileReadUnknown))
+        NSFileCoordinator(filePresenter: nil).coordinate(
+            readingItemAt: url, options: [], error: &coordinationError
+        ) { readURL in
+            result = Result { try Data(contentsOf: readURL) }
+        }
+        if let coordinationError { throw coordinationError }
+        return try result.get()
+    }
+
+    // MARK: Crypto
+
+    /// Encrypts plaintext with a password-derived key into the backup file format.
+    /// - Parameters:
+    ///   - plaintext: The bytes to encrypt.
+    ///   - password: The password to derive the key from.
+    /// - Returns: The complete file contents (header followed by the AES-GCM box).
+    /// - Throws: An error if random bytes, key derivation or encryption fail.
+    private static func encrypt(_ plaintext: Data, password: String) throws -> Data {
+        var salt = Data(count: saltLength)
+        let status = salt.withUnsafeMutableBytes {
+            SecRandomCopyBytes(kSecRandomDefault, saltLength, $0.baseAddress!)
+        }
+        guard status == errSecSuccess else { throw CocoaError(.fileWriteUnknown) }
+
+        var header = magic
+        header.append(salt)
+        withUnsafeBytes(of: iterations.bigEndian) { header.append(contentsOf: $0) }
+
+        let key = try deriveKey(password: password, salt: salt, iterations: iterations)
+        guard let box = try AES.GCM.seal(plaintext, using: key, authenticating: header).combined else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return header + box
+    }
+
+    /// Decrypts a backup file's contents.
+    /// - Parameters:
+    ///   - fileData: The complete file contents.
+    ///   - password: The password to derive the key from.
+    /// - Returns: The decrypted JSON payload.
+    /// - Throws: `BackupError.malformedFile` for a bad magic, truncated file or
+    ///   invalid iteration count; `BackupError.wrongPassword` if authentication fails.
+    private static func decrypt(_ fileData: Data, password: String) throws -> Data {
+        let data = Data(fileData) // Rebase indices to 0.
+        // A GCM box holds at least a 12-byte nonce and a 16-byte tag.
+        guard data.count >= headerLength + 28, data.prefix(magic.count) == magic else {
+            throw BackupError.malformedFile
+        }
+        let header = data.prefix(headerLength)
+        let salt = data.subdata(in: magic.count ..< magic.count + saltLength)
+        let iterationBytes = data.subdata(in: magic.count + saltLength ..< headerLength)
+        let rounds = iterationBytes.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+        guard rounds > 0, rounds <= maxIterations else { throw BackupError.malformedFile }
+
+        let key = try deriveKey(password: password, salt: salt, iterations: rounds)
+        let box: AES.GCM.SealedBox
+        do {
+            box = try AES.GCM.SealedBox(combined: data.subdata(in: headerLength ..< data.count))
+        } catch {
+            throw BackupError.malformedFile
+        }
+        do {
+            return try AES.GCM.open(box, using: key, authenticating: header)
+        } catch {
+            throw BackupError.wrongPassword
+        }
+    }
+
+    /// Derives a 256-bit key with PBKDF2-HMAC-SHA256.
+    /// - Parameters:
+    ///   - password: The password (UTF-8 encoded).
+    ///   - salt: The random salt.
+    ///   - iterations: The PBKDF2 iteration count.
+    /// - Returns: The derived symmetric key.
+    /// - Throws: `CocoaError` if CommonCrypto reports a failure.
+    private static func deriveKey(password: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
+        let passwordBytes = [CChar](password.utf8CString.dropLast()) // Drop the NUL terminator.
+        let saltBytes = [UInt8](salt)
+        var derived = [UInt8](repeating: 0, count: 32)
+        let status = CCKeyDerivationPBKDF(
+            CCPBKDFAlgorithm(kCCPBKDF2),
+            passwordBytes, passwordBytes.count,
+            saltBytes, saltBytes.count,
+            CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+            iterations,
+            &derived, derived.count
+        )
+        guard status == Int32(kCCSuccess) else { throw CocoaError(.featureUnsupported) }
+        return SymmetricKey(data: derived)
+    }
+}

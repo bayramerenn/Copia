@@ -51,8 +51,8 @@ Hassas bir öğe ⌘L ile ya da güvenli bir panoya bırakılarak kilitlenir. Ki
 
 ## Tuzaklar
 
-- Kasa anahtarı kaybolursa (dosya silinir, başka Mac'e taşınır, yedekten başka makineye dönülür) kilitli öğeler **geri getirilemez**. Bu bilinçli bir sonuç.
+- Kasa anahtarı kaybolursa (dosya silinir, başka Mac'e taşınır, yedekten başka makineye dönülür) kilitli öğeler kasadan **geri getirilemez**. Kurtarmanın tek yolu parolayla şifrelenmiş iCloud yedeği ([[yedekleme]]).
 - Touch ID istemi pencere odağını alır; panel istem kapanınca odağı geri ister ve istem açıkken dış tıklamalarla kapanmaz (`isAuthenticating`).
 - Şifreli biçimin ilk baytı sürüm numarasıdır. Biçimi değiştirirseniz sürümü artırın ve eski sürümü okumaya devam edin.
 
-**İlgili sayfalar:** [[panolar]], [[gizlilik]], [[depolama-ve-arama]], [[panel-ve-yapistirma]], [[ayarlar-ve-kisayollar]], [[touch-id-kilit]], [[yalnizca-yerel-veri]]
+**İlgili sayfalar:** [[yedekleme]], [[panolar]], [[gizlilik]], [[depolama-ve-arama]], [[panel-ve-yapistirma]], [[ayarlar-ve-kisayollar]], [[touch-id-kilit]], [[yalnizca-yerel-veri]]

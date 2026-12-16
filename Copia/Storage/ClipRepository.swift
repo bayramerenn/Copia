@@ -541,3 +541,55 @@ extension ClipRepository {
         }
     }
 }
+
+// MARK: - Backup support
+
+extension ClipRepository {
+    /// Reads every board and every item (locked items still encrypted) in one
+    /// consistent snapshot, for writing a backup.
+    /// - Returns: All boards ordered by `createdAt`, and all items ordered by `createdAt`.
+    /// - Throws: A database error if the read fails.
+    func fetchAllForBackup() throws -> (boards: [Board], items: [ClipItem]) {
+        try queue.read { db in
+            let boards = try Board.order(Column("createdAt")).fetchAll(db)
+            let items = try ClipItem.order(Column("createdAt")).fetchAll(db)
+            return (boards, items)
+        }
+    }
+
+    /// Whether any stored item is locked.
+    /// - Returns: `true` when at least one item has `isLocked` set.
+    /// - Throws: A database error if the read fails.
+    func hasLockedItems() throws -> Bool {
+        try queue.read { db in
+            try ClipItem.filter(Column("isLocked") == true).fetchCount(db) > 0
+        }
+    }
+
+    /// Returns the identifiers of all stored boards and items, used to skip
+    /// records that already exist when restoring a backup.
+    /// - Returns: The set of board ids and the set of item ids.
+    /// - Throws: A database error if the read fails.
+    func existingIds() throws -> (boards: Set<String>, items: Set<String>) {
+        try queue.read { db in
+            let boards = try String.fetchSet(db, sql: "SELECT id FROM board")
+            let items = try String.fetchSet(db, sql: "SELECT id FROM clipItem")
+            return (boards, items)
+        }
+    }
+
+    /// Inserts a board restored from a backup as-is (keeping its id).
+    /// - Parameter board: The board to insert.
+    /// - Throws: A database error if the write fails (e.g. the id already exists).
+    func insertRestored(board: Board) throws {
+        try queue.write { db in try board.insert(db) }
+    }
+
+    /// Inserts an item restored from a backup as-is (keeping its id and timestamps).
+    /// Unlike `insert(_:)`, it does not deduplicate against the most recent item.
+    /// - Parameter item: The item to insert.
+    /// - Throws: A database error if the write fails (e.g. the id already exists).
+    func insertRestored(item: ClipItem) throws {
+        try queue.write { db in try item.insert(db) }
+    }
+}

@@ -225,8 +225,10 @@ struct PanelView: View {
     /// opening Settings, clearing history, and quitting the app.
     private var moreMenu: some View {
         Menu {
-            SettingsLink {
-                Text("Settings…")
+            Button("Settings…") {
+                // Close the floating panel first so it does not cover the window.
+                model.onClose?()
+                SettingsWindow.show()
             }
             .keyboardShortcut(",", modifiers: .command)
 

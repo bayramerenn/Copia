@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import LocalAuthentication
 
 /// Application delegate that constructs all components and wires them together.
 @MainActor
@@ -14,6 +15,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     /// Observation token for the "show in menu bar" preference.
     private var showInMenuBarObservation: Defaults.Observation?
+    /// Creates encrypted backups in iCloud Drive; shared with the settings UI.
+    private var backupService: BackupService?
+    /// Repeating timer that attempts an unattended auto-backup every few hours.
+    private var backupTimer: Timer?
+    /// Whether a backup is running in the background, so two never overlap.
+    private var isBackingUp = false
+    /// Observer token for `.securitySessionUnlocked`, used to back up locked items.
+    private var unlockObserver: NSObjectProtocol?
 
     /// Sets up the database, stores, monitor, hotkey, and status item once the app finishes launching.
     ///
@@ -36,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let blobStore = try BlobStore()
             let reader = PasteboardReader(blobStore: blobStore)
             let vault = try SecureVault()
+            let backupService = BackupService(repository: repository, vault: vault)
+            self.backupService = backupService
+            AppEnvironment.shared.backupService = backupService
 
             monitor = ClipboardMonitor(reader: reader, repository: repository)
             let paster = Paster(monitor: monitor, repository: repository)
@@ -58,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Sync with settings at launch: login item + prune old items.
             LoginItemManager.setEnabled(Defaults[.openAtLogin])
             pruneHistory()
+            startAutoBackup()
         } catch {
             NSLog("Copia: startup error: \(error)")
         }
@@ -78,6 +91,86 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Prunes old (non-pinned) items according to the retention preference.
     private func pruneHistory() {
         try? repository?.prune(olderThan: Defaults[.historyRetention].maxAge)
+    }
+
+    // MARK: Auto-backup
+
+    /// The minimum interval between two automatic backups (24 hours).
+    private static let autoBackupInterval: TimeInterval = 24 * 60 * 60
+    /// How often the unattended backup check runs (6 hours).
+    private static let autoBackupCheckInterval: TimeInterval = 6 * 60 * 60
+
+    /// Starts the auto-backup machinery: an immediate unattended attempt, a
+    /// repeating timer, and an observer that backs up (including locked items)
+    /// right after the user unlocks with Touch ID.
+    private func startAutoBackup() {
+        unlockObserver = NotificationCenter.default.addObserver(
+            forName: .securitySessionUnlocked, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.runAutoBackup(context: SecuritySession.shared.context)
+            }
+        }
+        let timer = Timer(timeInterval: Self.autoBackupCheckInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.runUnattendedAutoBackup()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        backupTimer = timer
+        runUnattendedAutoBackup()
+    }
+
+    /// Attempts an auto-backup without Touch ID; skipped when locked items exist,
+    /// since those can only be backed up after the user unlocks.
+    private func runUnattendedAutoBackup() {
+        guard let backupService, autoBackupIsDue() else { return }
+        do {
+            guard try !backupService.needsAuthentication() else { return }
+        } catch {
+            NSLog("Copia: backup failed: \(error)")
+            return
+        }
+        runAutoBackup(context: nil)
+    }
+
+    /// Whether an auto-backup should run now: a backup password is stored,
+    /// iCloud Drive is available, and the last backup is at least 24 hours old.
+    /// - Returns: `true` if all auto-backup preconditions hold.
+    private func autoBackupIsDue() -> Bool {
+        guard BackupPasswordStore.load() != nil,
+              BackupService.backupDirectory() != nil else { return false }
+        if let last = Defaults[.lastBackupAt],
+           Date().timeIntervalSince(last) < Self.autoBackupInterval {
+            return false
+        }
+        return true
+    }
+
+    /// Runs an auto-backup if one is due, recording the time on success.
+    /// The work (key derivation, encryption, file writes) runs off the main thread
+    /// so the panel stays responsive. Never prompts the user; failures are only logged.
+    /// - Parameter context: An authenticated context for including locked items, or `nil`.
+    private func runAutoBackup(context: LAContext?) {
+        guard !isBackingUp, let backupService, autoBackupIsDue(),
+              let password = BackupPasswordStore.load() else { return }
+        isBackingUp = true
+        // LAContext is not Sendable, but it is only read by the vault while this
+        // single background job runs.
+        nonisolated(unsafe) let context = context
+        Task.detached(priority: .utility) { [weak self] in
+            var succeeded = false
+            do {
+                _ = try backupService.backup(password: password, context: context)
+                succeeded = true
+            } catch {
+                NSLog("Copia: backup failed: \(error)")
+            }
+            await MainActor.run {
+                if succeeded { Defaults[.lastBackupAt] = Date() }
+                self?.isBackingUp = false
+            }
+        }
     }
 
     // MARK: Show in Menu Bar
@@ -146,9 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.menu = nil
     }
 
-    /// Activates the app and opens the SwiftUI Settings window.
+    /// Opens the Settings window on the current Space and brings it to the front.
     @objc private func openSettings() {
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        SettingsWindow.show()
     }
 }

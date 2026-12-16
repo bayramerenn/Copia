@@ -27,6 +27,7 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 - [[depolama-ve-arama]]: SQLite/GRDB, yalnızca yeni migration ekleme, tekilleştirme, FTS5 araması, saklama temizliği, blob dosyaları.
 - [[panolar]]: Panoların modeli, renkler, sürükle-bırak, güvenli panolar, temizlikle ilişkisi.
 - [[kilitli-ogeler]]: Secure Enclave ile şifreleme, Touch ID, oturum süresi, mühürlü dosyalar, uygulama kilidi.
+- [[yedekleme]]: Parolayla şifrelenmiş iCloud yedeği, ne zaman alındığı, geri yükleme.
 - [[gizlilik]]: Yalnızca yerel çalışma, asla saklanmaması ve loglanmaması gerekenler, bozulmaması gereken kurallar.
 - [[skiller-ve-ajanlar]]: Tekrar eden işler için skill'ler ve ajanlar; hangisi ne zaman.
 
@@ -49,6 +50,8 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 | [[finder-yapistirma-yok]] | 2026-12-16 | Hedef Finder ise ⌘V gönderilmiyor, öğe yalnızca kopyalanıyor. |
 | [[pano-ogeleri-korunur]] | 2026-12-16 | Panolardaki öğeler temizlikte silinmiyor; kart başlıkları şifrelenmiyor. |
 | [[wiki-obsidian]] | 2026-12-17 | Proje hafızası Obsidian'da, LLM Wiki düzeniyle, Türkçe tutulur. |
+| [[sifreli-icloud-yedek]] | 2026-12-17 | Pano ve kartlar yedek parolasıyla şifrelenip iCloud Drive'a yedekleniyor; son 7 yedek tutuluyor. |
+| [[kendi-ayarlar-penceresi]] | 2026-12-17 | Ayarlar penceresini SwiftUI sahnesi değil Copia açıyor; o anki masaüstü alanında ve önde açılıyor. |
 
 ## Ham kaynaklar
 

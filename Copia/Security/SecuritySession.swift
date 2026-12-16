@@ -6,6 +6,9 @@ import Observation
 extension Notification.Name {
     /// Posted when the security session locks, so decrypted content can be dropped.
     static let securitySessionLocked = Notification.Name("securitySessionLocked")
+    /// Posted right after the user successfully unlocks the security session
+    /// (Touch ID or password), e.g. so an auto-backup that includes locked items can run.
+    static let securitySessionUnlocked = Notification.Name("securitySessionUnlocked")
 }
 
 /// Tracks whether the user has recently authenticated (Touch ID or password).
@@ -60,7 +63,8 @@ final class SecuritySession {
     }
 
     /// Unlocks the session, prompting for Touch ID (or the login password) if it
-    /// is not already unlocked.
+    /// is not already unlocked. Posts `.securitySessionUnlocked` after a
+    /// successful prompt (not when the session was already unlocked).
     /// - Parameter reason: Completes the system prompt's sentence "Copia is trying to …".
     /// - Returns: `true` if the session is unlocked when the call returns.
     @discardableResult
@@ -81,6 +85,7 @@ final class SecuritySession {
         self.context = context
         isUnlocked = true
         scheduleRelock()
+        NotificationCenter.default.post(name: .securitySessionUnlocked, object: nil)
         return true
     }
 

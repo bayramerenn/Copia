@@ -2,6 +2,7 @@ import AppKit
 import CryptoKit
 import Defaults
 import KeyboardShortcuts
+import LocalAuthentication
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -13,6 +14,8 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     case privacy
     /// The security (Touch ID and locked items) settings pane.
     case security
+    /// The iCloud Drive backup and restore pane.
+    case backup
     /// The keyboard shortcuts pane.
     case shortcuts
 
@@ -25,6 +28,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return "General"
         case .privacy: return "Privacy"
         case .security: return "Security"
+        case .backup: return "Backup"
         case .shortcuts: return "Shortcuts"
         }
     }
@@ -35,6 +39,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         case .general: return "gearshape"
         case .privacy: return "hand.raised.fill"
         case .security: return "lock.shield"
+        case .backup: return "externaldrive.badge.icloud"
         case .shortcuts: return "keyboard"
         }
     }
@@ -58,6 +63,7 @@ struct SettingsView: View {
             case .general: GeneralSettingsView()
             case .privacy: PrivacySettingsView()
             case .security: SecuritySettingsView()
+            case .backup: BackupSettingsView()
             case .shortcuts: ShortcutsSettingsView()
             }
         }
@@ -233,6 +239,298 @@ struct SecuritySettingsView: View {
             ? "The key lives in this Mac's Secure Enclave and only works on this Mac, so locked items cannot be moved to another Mac or restored from a backup on a different machine."
             : "This Mac has no Secure Enclave, so the key is kept in your login keychain."
         return "Lock an item with ⌘L or its menu, or drop it on a secure board. Locked items are encrypted on disk, left out of search, and need Touch ID to reveal or paste. " + storage
+    }
+}
+
+// MARK: - Backup
+
+/// Backup pane: backup password, manual backup, Finder shortcut, and restore.
+struct BackupSettingsView: View {
+    /// When the last successful backup finished; `nil` if never.
+    @Default(.lastBackupAt) private var lastBackupAt
+
+    /// Whether a backup password is stored in the keychain.
+    @State private var hasPassword = false
+    /// The backup folder in iCloud Drive, or `nil` if iCloud Drive is unavailable.
+    @State private var backupDirectory: URL?
+    /// Whether the set/change password sheet is shown.
+    @State private var showPasswordSheet = false
+    /// Whether the restore password sheet is shown.
+    @State private var showRestoreSheet = false
+    /// The backup file chosen for restore.
+    @State private var restoreURL: URL?
+    /// Whether a backup or restore is currently running.
+    @State private var isWorking = false
+    /// The result of the last manual backup or restore, shown under the buttons.
+    @State private var statusMessage: String?
+
+    /// The shared backup service, if launch finished successfully.
+    private var service: BackupService? { AppEnvironment.shared.backupService }
+
+    /// Whether iCloud Drive is available for backups.
+    private var iCloudAvailable: Bool { backupDirectory != nil }
+
+    /// Renders the backup form.
+    var body: some View {
+        Form {
+            Section {
+                if hasPassword {
+                    HStack {
+                        Label("Backup password is set", systemImage: "checkmark.seal.fill")
+                        Spacer()
+                        Button("Change…") { changePassword() }
+                        Button("Remove", role: .destructive) { removePassword() }
+                    }
+                } else {
+                    HStack {
+                        Text("No backup password")
+                        Spacer()
+                        Button("Set Backup Password…") { showPasswordSheet = true }
+                    }
+                }
+            } header: {
+                Text("Password")
+            } footer: {
+                if !iCloudAvailable {
+                    Text("Backups need iCloud Drive. Turn on iCloud Drive in System Settings › Apple Account › iCloud.")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .disabled(!iCloudAvailable)
+
+            Section {
+                LabeledContent("Last backup", value: lastBackupText)
+                HStack {
+                    Button("Back Up Now") { backUpNow() }
+                        .disabled(!iCloudAvailable || !hasPassword || isWorking || service == nil)
+                    Button("Show in Finder") { showInFinder() }
+                        .disabled(!iCloudAvailable)
+                    Spacer()
+                    Button("Restore from Backup…") { chooseRestoreFile() }
+                        .disabled(isWorking || service == nil)
+                }
+                if isWorking {
+                    ProgressView().controlSize(.small)
+                }
+                if let statusMessage {
+                    Text(statusMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Copia backs up once a day to iCloud Drive › Copia Backups, encrypted with your backup password. Backups that include locked items are made after you unlock with Touch ID. The newest 7 backups are kept.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear(perform: refreshState)
+        .sheet(isPresented: $showPasswordSheet) {
+            BackupPasswordSheet(isChange: hasPassword) { password in
+                if BackupPasswordStore.save(password) {
+                    statusMessage = "Backup password saved."
+                } else {
+                    statusMessage = "Could not save the backup password to the keychain."
+                }
+                refreshState()
+            }
+        }
+        .sheet(isPresented: $showRestoreSheet) {
+            RestorePasswordSheet(fileName: restoreURL?.lastPathComponent ?? "") { password in
+                restore(password: password)
+            }
+        }
+    }
+
+    /// The "Last backup" value: a relative date, or "Never".
+    private var lastBackupText: String {
+        guard let lastBackupAt else { return "Never" }
+        return lastBackupAt.formatted(.relative(presentation: .named))
+    }
+
+    /// Re-reads the password presence and iCloud Drive availability.
+    private func refreshState() {
+        hasPassword = BackupPasswordStore.load() != nil
+        backupDirectory = BackupService.backupDirectory()
+    }
+
+    /// Asks for Touch ID, then opens the sheet to change the backup password.
+    private func changePassword() {
+        Task {
+            guard await SecuritySession.shared.unlock(reason: "change the backup password") else { return }
+            showPasswordSheet = true
+        }
+    }
+
+    /// Asks for Touch ID, then deletes the stored backup password, which stops auto-backups.
+    private func removePassword() {
+        Task {
+            guard await SecuritySession.shared.unlock(reason: "change the backup password") else { return }
+            BackupPasswordStore.delete()
+            statusMessage = "Backup password removed. Automatic backups are off."
+            refreshState()
+        }
+    }
+
+    /// Runs a backup now; asks for Touch ID first when locked items exist.
+    private func backUpNow() {
+        guard let service, let password = BackupPasswordStore.load() else { return }
+        isWorking = true
+        statusMessage = nil
+        Task {
+            defer { isWorking = false }
+            do {
+                var context: LAContext?
+                if try service.needsAuthentication() {
+                    guard await SecuritySession.shared.unlock(reason: "back up your locked items") else { return }
+                    context = SecuritySession.shared.context
+                }
+                _ = try service.backup(password: password, context: context)
+                lastBackupAt = Date()
+                statusMessage = "Backed up to Copia Backups."
+            } catch {
+                statusMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Reveals the backup folder in Finder, creating it first if needed.
+    private func showInFinder() {
+        guard let backupDirectory else { return }
+        try? FileManager.default.createDirectory(at: backupDirectory,
+                                                 withIntermediateDirectories: true)
+        NSWorkspace.shared.activateFileViewerSelecting([backupDirectory])
+    }
+
+    /// Lets the user pick a backup file, then asks for its password.
+    private func chooseRestoreFile() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [UTType(filenameExtension: "copiabackup") ?? .data]
+        if let backupDirectory {
+            panel.directoryURL = backupDirectory
+        }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        restoreURL = url
+        statusMessage = nil
+        showRestoreSheet = true
+    }
+
+    /// Restores the chosen backup file and refreshes an open panel.
+    /// - Parameter password: The backup password entered by the user.
+    private func restore(password: String) {
+        guard let service, let restoreURL else { return }
+        do {
+            let summary = try service.restore(from: restoreURL, password: password)
+            AppEnvironment.shared.notifyHistoryChanged()
+            statusMessage = "Restored \(summary.items) items and \(summary.boards) boards (\(summary.skipped) already present)."
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+        self.restoreURL = nil
+    }
+}
+
+/// Sheet for setting or changing the backup password, with confirmation and a warning.
+private struct BackupPasswordSheet: View {
+    /// The minimum accepted password length.
+    private static let minimumLength = 8
+
+    /// Whether an existing password is being changed (affects the title only).
+    let isChange: Bool
+    /// Called with the new password when the user saves a valid one.
+    let onSave: (String) -> Void
+
+    /// Dismisses the sheet.
+    @Environment(\.dismiss) private var dismiss
+    /// The new password.
+    @State private var password = ""
+    /// The repeated password for confirmation.
+    @State private var confirmation = ""
+
+    /// A validation problem with the current input, or `nil` if it can be saved.
+    private var validationMessage: String? {
+        if password.count < Self.minimumLength {
+            return "Use at least \(Self.minimumLength) characters."
+        }
+        if password != confirmation {
+            return "The passwords don't match."
+        }
+        return nil
+    }
+
+    /// Renders the password form.
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(isChange ? "Change Backup Password" : "Set Backup Password")
+                .font(.headline)
+            SecureField("Password", text: $password)
+            SecureField("Confirm password", text: $confirmation)
+            if let validationMessage, !password.isEmpty {
+                Text(validationMessage)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+            Text("If you forget this password, locked items in your backups cannot be restored. Save it in the Passwords app.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save") {
+                    onSave(password)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(validationMessage != nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
+    }
+}
+
+/// Sheet asking for the password of the backup file being restored.
+private struct RestorePasswordSheet: View {
+    /// The name of the chosen backup file, shown for context.
+    let fileName: String
+    /// Called with the entered password when the user confirms.
+    let onRestore: (String) -> Void
+
+    /// Dismisses the sheet.
+    @Environment(\.dismiss) private var dismiss
+    /// The entered backup password.
+    @State private var password = ""
+
+    /// Renders the restore password form.
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Restore from Backup")
+                .font(.headline)
+            Text("Enter the backup password for “\(fileName)”. Items already in Copia are skipped.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            SecureField("Backup password", text: $password)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Restore") {
+                    dismiss()
+                    onRestore(password)
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(password.isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 380)
     }
 }
 

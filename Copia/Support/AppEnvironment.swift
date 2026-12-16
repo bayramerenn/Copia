@@ -16,6 +16,9 @@ final class AppEnvironment {
     /// The repository used for history mutations triggered from settings UI.
     var repository: ClipRepository?
 
+    /// The backup service used by the Backup settings pane; `nil` until launch finishes.
+    var backupService: BackupService?
+
     /// Private initializer to enforce singleton use.
     private init() {}
 

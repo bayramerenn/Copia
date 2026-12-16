@@ -11,7 +11,7 @@ Pano yöneticisi kullanıcının kopyaladığı her şeyi görür: parolalar, to
 
 ## İlkeler
 
-- **Yalnızca yerel:** her şey Mac'te, yerel SQLite ve `blobs/` klasöründe durur. Ağ bağlantısı, hesap, bulut eşitleme, telemetri, çökme raporu gönderimi yok. Karar: [[yalnizca-yerel-veri]].
+- **Yalnızca yerel:** her şey Mac'te, yerel SQLite ve `blobs/` klasöründe durur. Ağ bağlantısı, hesap, bulut eşitleme, telemetri, çökme raporu gönderimi yok. Karar: [[yalnizca-yerel-veri]]. Tek istisna isteğe bağlı yedek: parolayla şifrelenmiş dosya iCloud Drive klasörüne yazılır ([[yedekleme]]).
 - **Gizli içerik alınmaz:** parola yöneticilerinin `org.nspasteboard.ConcealedType` ile işaretlediği içerik kaydedilmez (Ayarlar'da kapatılabilir, varsayılan açık). Kontrol `Copia/Clipboard/PasteboardReader.swift` içinde, herhangi bir şey diske yazılmadan **önce** yapılır.
 - **Yok sayılan uygulamalar:** listedeki uygulamalardan kopyalanan hiçbir şey saklanmaz. Varsayılan liste Anahtarlık Erişimi ve Parolalar uygulamasıdır (`Copia/Support/AppSettings.swift`).
 - **Kilitli öğeler:** hassas öğe şifrelenir, aramadan çıkar, Touch ID ister. Bkz. [[kilitli-ogeler]].

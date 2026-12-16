@@ -13,5 +13,13 @@ struct CopiaApp: App {
         Settings {
             SettingsView()
         }
+        .commands {
+            // Route the app menu's "Settings…" (⌘,) to Copia's own Settings window,
+            // which opens reliably on the current Space; the scene's default does not.
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { SettingsWindow.show() }
+                    .keyboardShortcut(",", modifiers: .command)
+            }
+        }
     }
 }

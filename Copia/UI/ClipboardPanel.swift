@@ -11,6 +11,20 @@ final class ClipboardPanel: NSPanel {
     /// Allows the panel to become the key window so it can receive keyboard input without activating the app.
     override var canBecomeKey: Bool { true }
 
+    /// Handles ⌘, before the app menu sees it: closes the panel and opens Settings.
+    /// Key equivalents never reach `sendEvent(_:)` while a menu item claims them.
+    /// - Parameter event: The key-equivalent event.
+    /// - Returns: `true` if the event was handled here.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags == .command, event.charactersIgnoringModifiers == "," {
+            viewModel?.onClose?()
+            SettingsWindow.show()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
     /// Captures keys before they travel down the responder chain (to SwiftUI);
     /// otherwise the hosting view swallows some of them.
     /// Intercepts key events before they reach SwiftUI, routing navigation/paste/delete keys to the view model.
