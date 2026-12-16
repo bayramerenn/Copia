@@ -53,8 +53,9 @@ extension Defaults.Keys {
     /// Whether to play a sound effect on a successful paste.
     static let soundEffects = Key<Bool>("soundEffects", default: false)
 
-    /// How long clipboard history is retained.
-    static let historyRetention = Key<HistoryRetention>("historyRetention", default: .month)
+    /// How long clipboard history is retained. Defaults to forever: nothing is
+    /// pruned automatically unless the user picks a shorter period.
+    static let historyRetention = Key<HistoryRetention>("historyRetention", default: .forever)
 
     // MARK: Privacy
 
