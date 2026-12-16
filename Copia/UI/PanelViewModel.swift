@@ -21,8 +21,10 @@ final class PanelViewModel {
     }
 
     /// The search text typed while the panel is open; changing it filters the list.
+    /// Only the item list is re-queried on each keystroke; boards and filter
+    /// options cannot change while typing.
     var searchText: String = "" {
-        didSet { reload() }
+        didSet { reloadItems() }
     }
 
     /// The filter tokens in the search bar (kind / app / board).
@@ -86,7 +88,12 @@ final class PanelViewModel {
         availableKinds = (try? repository.distinctKinds()) ?? []
         availableApps = ((try? repository.distinctApps()) ?? [])
             .map { AppInfo(bundleId: $0.bundleId, name: $0.name) }
+        reloadItems()
+    }
 
+    /// Re-queries only the displayed items, applying the current search text,
+    /// selected board, and active filters. Resets the selection to the first item.
+    private func reloadItems() {
         let query = searchText.trimmingCharacters(in: .whitespaces)
         var kinds: Set<ClipKind> = []
         var appIds: Set<String> = []
@@ -104,12 +111,9 @@ final class PanelViewModel {
                                                  kinds: kinds, appIds: appIds,
                                                  boardIds: boardIds)) ?? []
         } else {
-            var found = (try? repository.search(query, limit: 50, kinds: kinds,
-                                                appIds: appIds, boardIds: boardIds)) ?? []
-            if let selectedBoardId {
-                found = found.filter { $0.boardId == selectedBoardId }
-            }
-            items = found
+            items = (try? repository.search(query, limit: 50, boardId: selectedBoardId,
+                                            kinds: kinds, appIds: appIds,
+                                            boardIds: boardIds)) ?? []
         }
         selectedIndex = 0
     }
@@ -183,11 +187,9 @@ final class PanelViewModel {
     /// Starts the panel with a clean state on every open (search and filters are reset).
     func resetForShow() {
         if !filters.isEmpty { filters = [] }
-        if searchText.isEmpty {
-            reload()
-        } else {
-            searchText = ""  // didSet triggers reload
-        }
+        if !searchText.isEmpty { searchText = "" }
+        // A full reload: boards and filter options may have changed while hidden.
+        reload()
         focusRequestID += 1
     }
 

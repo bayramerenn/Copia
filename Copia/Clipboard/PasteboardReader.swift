@@ -84,7 +84,9 @@ nonisolated struct PasteboardReader {
         }
 
         if let imageData = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff) {
-            guard let path = try? blobStore.save(imageData, fileExtension: "png") else { return nil }
+            // Blobs are always PNG (Paster writes them back as .png), so convert TIFF first.
+            guard let pngData = Self.pngData(from: imageData),
+                  let path = try? blobStore.save(pngData, fileExtension: "png") else { return nil }
             item.kind = .image
             item.blobPath = path
             item.previewText = "Image"
@@ -115,6 +117,15 @@ nonisolated struct PasteboardReader {
     }
 
     /// Computes a lowercase hexadecimal SHA-256 digest used for deduplication.
+    /// Returns the image as PNG data, converting it if needed (e.g. from TIFF).
+    /// - Parameter data: Image bytes in PNG or any format `NSBitmapImageRep` can read.
+    /// - Returns: PNG-encoded data, or `nil` if the image cannot be decoded.
+    private static func pngData(from data: Data) -> Data? {
+        let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        if data.prefix(4).elementsEqual(pngSignature) { return data }
+        return NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])
+    }
+
     /// - Parameter data: The bytes to hash.
     /// - Returns: The hex-encoded SHA-256 hash.
     private static func hash(_ data: Data) -> String {

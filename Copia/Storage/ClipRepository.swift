@@ -14,11 +14,13 @@ nonisolated final class ClipRepository: Sendable {
     }
 
     /// Inserts a new item. If its content hash matches the most recent record,
-    /// it updates that record's `lastUsedAt` instead of creating a new one.
+    /// it updates that record's `lastUsedAt` instead of creating a new one and
+    /// deletes the new item's blob file, which would otherwise be left on disk
+    /// with no record pointing at it.
     /// - Parameter item: The item to insert.
     /// - Throws: A database error if the write fails.
     func insert(_ item: ClipItem) throws {
-        try queue.write { db in
+        let isDuplicate: Bool = try queue.write { db in
             let latest = try ClipItem
                 .order(Column("lastUsedAt").desc)
                 .fetchOne(db)
@@ -27,9 +29,14 @@ nonisolated final class ClipRepository: Sendable {
                 var bumped = latest
                 bumped.lastUsedAt = item.lastUsedAt
                 try bumped.update(db)
+                return true
             } else {
                 try item.insert(db)
+                return false
             }
+        }
+        if isDuplicate {
+            removeBlobs(of: [item])
         }
     }
 
@@ -283,28 +290,51 @@ nonisolated final class ClipRepository: Sendable {
     }
 
     /// Performs a full-text search via FTS5 (prefix matching: "keyc" → "Keycloak").
-    /// Searches across content, preview and source application name.
+    /// Searches across content, preview and source application name. When the
+    /// query has no word characters FTS5 can index (e.g. "://"), it falls back
+    /// to a literal substring match over the same columns.
     /// - Parameters:
     ///   - query: The search query string.
     ///   - limit: Maximum number of results to return.
+    ///   - boardId: If set, restricts results to a single board (the selected board),
+    ///     applied in SQL before the limit so no matches are cut off.
     ///   - kinds: If non-empty, restricts results to these kinds.
     ///   - appIds: If non-empty, restricts results to these source app bundle identifiers.
     ///   - boardIds: If non-empty, restricts results to these boards.
-    /// - Returns: The matching items ordered by `lastUsedAt` descending, or an empty array if the query yields no valid pattern.
+    /// - Returns: The matching items, pinned items first, then by `lastUsedAt` descending.
     /// - Throws: A database error if the read fails.
     func search(_ query: String, limit: Int,
+                boardId: String? = nil,
                 kinds: Set<ClipKind> = [],
                 appIds: Set<String> = [],
                 boardIds: Set<String> = []) throws -> [ClipItem] {
-        guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query) else { return [] }
-        var sql = """
-            SELECT clipItem.*
-            FROM clipItem
-            JOIN clipItem_fts ON clipItem_fts.rowid = clipItem.rowid
-                AND clipItem_fts MATCH ?
-            """
-        var arguments: [DatabaseValueConvertible] = [pattern]
+        var sql: String
+        var arguments: [DatabaseValueConvertible]
         var conditions: [String] = []
+        if let pattern = FTS5Pattern(matchingAllPrefixesIn: query) {
+            sql = """
+                SELECT clipItem.*
+                FROM clipItem
+                JOIN clipItem_fts ON clipItem_fts.rowid = clipItem.rowid
+                    AND clipItem_fts MATCH ?
+                """
+            arguments = [pattern]
+        } else {
+            // The FTS tokenizer drops punctuation, so queries such as "://" or "@"
+            // yield no pattern; fall back to a case-insensitive substring match.
+            let needle = "%" + Self.escapeLike(query) + "%"
+            sql = "SELECT clipItem.* FROM clipItem"
+            conditions.append("""
+                (clipItem.textContent LIKE ? ESCAPE '\\' \
+                OR clipItem.previewText LIKE ? ESCAPE '\\' \
+                OR clipItem.sourceAppName LIKE ? ESCAPE '\\')
+                """)
+            arguments = [needle, needle, needle]
+        }
+        if let boardId {
+            conditions.append("clipItem.boardId = ?")
+            arguments.append(boardId)
+        }
         if !kinds.isEmpty {
             conditions.append("clipItem.kind IN (\(Self.placeholders(kinds.count)))")
             arguments += kinds.map(\.rawValue)
@@ -320,11 +350,22 @@ nonisolated final class ClipRepository: Sendable {
         if !conditions.isEmpty {
             sql += " WHERE " + conditions.joined(separator: " AND ")
         }
-        sql += " ORDER BY clipItem.lastUsedAt DESC LIMIT ?"
+        // Same order as fetchRecent: pinned items first, then most recently used.
+        sql += " ORDER BY clipItem.isPinned DESC, clipItem.lastUsedAt DESC LIMIT ?"
         arguments.append(limit)
         return try queue.read { db in
             try ClipItem.fetchAll(db, sql: sql,
                                   arguments: StatementArguments(arguments))
         }
+    }
+
+    /// Escapes the LIKE wildcards (`%`, `_`) and the escape character itself so
+    /// the text is matched literally in a `LIKE ... ESCAPE '\'` clause.
+    /// - Parameter text: The raw user input.
+    /// - Returns: The escaped text.
+    private static func escapeLike(_ text: String) -> String {
+        text.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "%", with: "\\%")
+            .replacingOccurrences(of: "_", with: "\\_")
     }
 }
