@@ -1,13 +1,19 @@
 #!/bin/sh
-# Every commit that changes the project must also record it in the wiki log (see CLAUDE.md).
+# Every commit that changes the project must also record it in the wiki (see CLAUDE.md):
+# a log entry and an updated status page.
 staged=$(git diff --cached --name-only)
 [ -z "$staged" ] && exit 0
 
 outside_wiki=$(printf '%s\n' "$staged" | grep -v '^wiki/' | grep -v '^\.obsidian/')
 [ -z "$outside_wiki" ] && exit 0
 
-if ! printf '%s\n' "$staged" | grep -qx 'wiki/log.md'; then
-  echo "Commit durduruldu: wiki/log.md güncellenmemiş."
+missing=""
+for page in wiki/log.md wiki/durum.md; do
+  printf '%s\n' "$staged" | grep -qx "$page" || missing="$missing $page"
+done
+
+if [ -n "$missing" ]; then
+  echo "Commit durduruldu: wiki güncellenmemiş:$missing"
   echo "Commit öncesi wiki'yi besle (CLAUDE.md > 'Before every commit'): log.md'ye kayıt ekle, durum.md'yi güncelle."
   exit 1
 fi

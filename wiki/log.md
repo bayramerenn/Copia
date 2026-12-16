@@ -46,3 +46,6 @@ ccfe603 ile pano filtresi sonuç limitinden önce uygulanır oldu, sonuçlar ön
 
 ## [2026-12-17] wiki | Proje wiki'si kuruldu
 Nighttold'da işe yarayan LLM Wiki düzeni Copia'ya uyarlandı: `wiki/` (durum, log, açık sorular, gelen kutusu, 10 konu, 15 karar), `CLAUDE.md`'ye wiki kuralları, commit'te log kaydını zorunlu kılan `.githooks/pre-commit`, log için `merge=union` ve Obsidian ayarı. Copia'ya özgü skill'ler (`gunluk-kontrol`, `derle-ve-dene`, `migration-ekle`, `wiki-bakim`) ve iki denetçi ajan (`dokuman-denetimi`, `gizlilik-denetimi`) yazıldı. Sayfalar kodu ve git geçmişini okuyan üç ajanla çıkarıldı; bulunan 15 riskli nokta [[acik-sorular]] sayfasında. `CLAUDE.md`'deki "dosyalar blob'a yazılır" cümlesi düzeltildi: dosyalar yalnızca yol olarak saklanıyor. Bkz. [[wiki-obsidian]], [[skiller-ve-ajanlar]].
+
+## [2026-12-17] karar | Commit kancası durum sayfasını da istiyor
+Proje sahibinin isteğiyle `.githooks/pre-commit` sıkılaştırıldı: wiki dışında bir dosya değişen commit'te artık hem `wiki/log.md` hem `wiki/durum.md` bulunmalı. Neden: yalnızca log'u denetlemek, "nerede kaldık" sayfasının eskimesine izin veriyordu. Konu ve karar sayfaları hâlâ hook'la değil kuralla güncelleniyor. Bkz. [[wiki-obsidian]], [[skiller-ve-ajanlar]].

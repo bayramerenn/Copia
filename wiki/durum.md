@@ -18,7 +18,7 @@ guncelleme: 2026-12-17
 - Saklama süresi ayarı. Varsayılan "sonsuz". [[sonsuz-gecmis]], [[ayarlar-ve-kisayollar]]
 - Touch ID ile kilitli öğeler, güvenli panolar, isteğe bağlı uygulama kilidi. [[touch-id-kilit]], [[kilitli-ogeler]]
 - Ayarlanabilir kısayollar, girişte başlatma, menü çubuğu simgesi. [[ayarlar-ve-kisayollar]], [[menu-cubugu-ajani]]
-- Proje wiki'si, commit kancası, skill'ler ve denetçi ajanlar (2026-12-17). [[wiki-obsidian]], [[skiller-ve-ajanlar]]
+- Proje wiki'si, commit kancası (log ve durum sayfasını zorunlu tutuyor), skill'ler ve denetçi ajanlar (2026-12-17). [[wiki-obsidian]], [[skiller-ve-ajanlar]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 
 ## Sırada

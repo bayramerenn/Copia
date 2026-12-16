@@ -75,7 +75,7 @@ Everything the commit changes is recorded in the wiki before committing:
 5. **Open questions:** remove answered questions from `acik-sorular.md`, add new ones.
 6. Refresh the `guncelleme` date of every page you touched.
 
-`.githooks/pre-commit` enforces this: if a file outside `wiki/` is staged and `wiki/log.md` is not, the commit stops. The hook is enabled per clone with `git config core.hooksPath .githooks`. Skip it (`--no-verify`) only when the owner explicitly asks. `.gitattributes` merges `wiki/log.md` with `merge=union`, so parallel worktrees appending to the log never conflict.
+`.githooks/pre-commit` enforces this: if a file outside `wiki/` is staged and `wiki/log.md` or `wiki/durum.md` is not, the commit stops. Topic and decision pages are not checked by the hook; keeping them current is still your job. The hook is enabled per clone with `git config core.hooksPath .githooks`. Skip it (`--no-verify`) only when the owner explicitly asks. `.gitattributes` merges `wiki/log.md` with `merge=union`, so parallel worktrees appending to the log never conflict.
 
 ### Page rules
 

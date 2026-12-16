@@ -23,7 +23,7 @@ guncelleme: 2026-12-17
 | Şema | `CLAUDE.md` | Birlikte |
 
 **İşlemler:**
-- **Besleme:** Her commit öncesi değişiklik wiki'ye işlenir. `.githooks/pre-commit`, wiki dışında bir dosya değişip `wiki/log.md` eklenmemişse commit'i durdurur.
+- **Besleme:** Her commit öncesi değişiklik wiki'ye işlenir. `.githooks/pre-commit`, wiki dışında bir dosya değişip `wiki/log.md` ve `wiki/durum.md` eklenmemişse commit'i durdurur.
 - **Sorgu:** Claude bir şey ararken önce [[index]] sayfasını okur.
 - **Bakım:** `/wiki-bakim` ile çelişki, eskimiş bilgi, yetim sayfa ve kırık link taraması.
 - **Çakışma:** Copia birden çok worktree'de paralel geliştiriliyor; `.gitattributes` içindeki `merge=union` iki oturumun log kayıtlarını elle birleştirmeye gerek bırakmadan alt alta koyar.

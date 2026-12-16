@@ -21,7 +21,7 @@ guncelleme: 2026-12-17
 | `gizlilik-denetimi` | ajan | Yakalama, depolama, kilit ya da yeni kütüphaneye dokunan işlerde gizlilik değişmezleri. Yalnızca okur. |
 
 **Skill olmayan iki düzen:**
-- `.githooks/pre-commit`: wiki dışında bir dosya değişip `wiki/log.md` commit'e eklenmemişse commit durur. Her yeni klonda bir kez `git config core.hooksPath .githooks` gerekir.
+- `.githooks/pre-commit`: wiki dışında bir dosya değişip `wiki/log.md` ve `wiki/durum.md` commit'e eklenmemişse commit durur (2026-12-17'den beri `durum.md` de denetleniyor). Konu ve karar sayfalarını hook denetlemiyor. Her yeni klonda bir kez `git config core.hooksPath .githooks` gerekir.
 - `.gitattributes` içinde `wiki/log.md merge=union`: paralel worktree'ler aynı anda günlüğe yazınca git iki kaydı da alt alta koyar.
 
 **İlkeler:**
