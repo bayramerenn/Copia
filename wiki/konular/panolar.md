@@ -1,0 +1,48 @@
+---
+amac: Panoların (pinboard) ne olduğunu, nasıl çalıştığını ve geçmiş temizliğiyle ilişkisini anlatır.
+tur: konu
+kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
+guncelleme: 2026-12-17
+---
+
+# Panolar
+
+## Ne
+
+Pano, kullanıcının öğeleri gruplamak için açtığı renkli bir kategoridir ("Müşteri A", "SQL parçaları" gibi). Panelin üst şeridinde çip olarak görünür; en baştaki "Clipboard History" çipi panosuz tüm geçmiştir.
+
+- Model: `Copia/Storage/Board.swift` (ad, renk, oluşturulma zamanı, güvenli mi).
+- Bir öğe **en fazla bir** panoya aittir (`ClipItem.boardId`). Öğe kopyalanmaz, sadece etiketlenir; geçmişte de görünmeye devam eder.
+- İşlemler: `Copia/Storage/ClipRepository.swift` (oluştur, güncelle, sil, ata). Arayüz: `Copia/UI/BoardChip.swift`, `Copia/UI/PanelView.swift`, durum: `Copia/UI/PanelViewModel.swift`.
+
+## Renk, ad değiştirme
+
+- Renkler sabit 8'lik bir paletten seçilir (`Board.palette`), başında `#` olmayan hex olarak saklanır.
+- Çipin sağ tık menüsünde "Edit Board…" ad, renk ve güvenli ayarını tek formda değiştirir; "Delete Board" panoyu siler.
+- **Pano silinince öğeler silinmez**, sadece atamaları boşaltılır ve geçmişte kalırlar.
+- Form açıkken panelin klavye kısayolları kapatılır (`isModalOpen`), yoksa yazılan harfler aramaya gider.
+
+## Sürükle-bırak
+
+- Kart bir çipe bırakılınca o panoya atanır; "Clipboard History" çipine bırakmak atamayı kaldırır.
+- macOS sürüklemesi kimlik taşımadığı için sürüklenen öğenin kimliği `DragSession.draggedItemID` içinde tutulur (`Copia/UI/BoardChip.swift`). Panel dışından gelen sürükleme bu yüzden çipe bırakılamaz.
+- Aynı sürükleme panelin dışına (başka uygulamaya) bırakılırsa içerik oraya yapıştırılır. Kilitli öğe dışarı **sürüklenemez** (boş sağlayıcı döner), ama panoya bırakılabilir.
+
+## Güvenli panolar
+
+- "Lock items on this board" açık bir panoya bırakılan her öğe otomatik kilitlenir (şifrelenir). Kilitleme Touch ID istemez. Bkz. [[kilitli-ogeler]].
+- Var olan bir panoyu sonradan güvenli yapmak, içindeki **tüm** öğeleri hemen kilitler.
+- Güvenliği kapatmak öğelerin kilidini **açmaz**; kilitli kalırlar, tek tek ⌘L ile açılmaları gerekir.
+- Çipte küçük bir kilit simgesi güvenli panoyu gösterir.
+
+## Saklama süresiyle ilişki
+
+- Otomatik temizlik bir panoya atanmış öğeye **dokunmaz**; sabitlenmiş öğeler gibi kalıcıdır. Karar: [[pano-ogeleri-korunur]].
+- Dikkat: "Geçmişi sil" işlemleri farklı davranır. Ayarlardaki "Keep pinned, erase the rest" sadece sabitlenenleri korur, **pano öğelerini siler**. Paneldeki "Clear History" menüsü onay sormadan her şeyi (sabitlenen, pano ve kilitli öğeler dahil) siler. Panolar boş olarak kalır.
+
+## Arama ve filtre
+
+- Bir pano seçiliyken liste ve arama o panoyla sınırlanır; ayrıca arama çubuğuna pano belirteci eklenebilir. Bkz. [[depolama-ve-arama]].
+- Pano çipleri arasında kısayolla gezilebilir (sonuncudan sonra "Clipboard History"ye döner). Kısayol: [[ayarlar-ve-kisayollar]].
+
+**İlgili sayfalar:** [[panel-ve-yapistirma]], [[depolama-ve-arama]], [[kilitli-ogeler]], [[ayarlar-ve-kisayollar]], [[pano-ogeleri-korunur]], [[sonsuz-gecmis]]

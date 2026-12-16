@@ -13,3 +13,7 @@ xcuserdata/
 
 # macOS
 .DS_Store
+
+# Obsidian: keep shared vault settings, ignore per-user state
+.obsidian/*
+!.obsidian/app.json

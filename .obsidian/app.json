@@ -1,0 +1,13 @@
+{
+  "userIgnoreFilters": [
+    "Copia/",
+    "Copia.xcodeproj/",
+    "build/",
+    "DerivedData/"
+  ],
+  "newFileLocation": "folder",
+  "newFileFolderPath": "wiki",
+  "alwaysUpdateLinks": true,
+  "useMarkdownLinks": false,
+  "showFrontmatter": true
+}

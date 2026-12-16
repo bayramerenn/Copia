@@ -1,0 +1,48 @@
+---
+amac: Projede olan her şeyin tarih sırasıyla, sadece sona eklenerek tutulan kaydı.
+tur: gunluk
+guncelleme: 2026-12-17
+---
+# Günlük
+
+Kurallar:
+- Yeni kayıt her zaman en alta eklenir.
+- Eski kayıtlar hiç değiştirilmez. Yanlış bir kayıt varsa altına `duzeltme` türünde yeni kayıt yazılır.
+- Başlık biçimi: `## [YYYY-AA-GG] tür | kısa başlık`
+- Türler: `karar`, `is`, `arastirma`, `test`, `wiki`, `duzeltme`
+- Son beş kayıt: `grep "^## \[" wiki/log.md | tail -5`
+
+## [2026-07-09] is | Proje boş Xcode şablonuyla başladı
+
+İlk commit (fd8f991), "Paste" adında boş bir SwiftUI Xcode projesi. İçinde yalnızca şablon `ContentView` ve uygulama dosyası var. Asıl kodun yazımı git geçmişine girmedi. Kod bir sonraki commit'te topluca geldi. Bkz. [[teknoloji-yigini]].
+
+## [2026-07-11] karar | Ad Copia oldu, proje açık kaynağa hazırlandı
+
+bfd03cf ile uygulama "Paste"ten "Copia"ya çevrildi ve asıl kod tek seferde eklendi (yaklaşık 3.600 satır ekleme): yakalama, depolama, panel, panolar, ayarlar. Yorumlar ve CLAUDE.md İngilizceye çevrildi. README, CONTRIBUTING, MIT lisansı ve `.gitignore` eklendi. Temel mimari kararlar bu committe görünür hâle geldi: [[acik-kaynak-copia]], [[ingilizce-kod-dili]], [[sandbox-kapali]], [[changecount-yoklama]], [[odak-calmayan-panel]], [[yalnizca-yerel-veri]], [[fts5-arama]], [[blob-deposu]], [[menu-cubugu-ajani]].
+
+## [2026-07-11] is | Panolar düzenlenebilir oldu
+
+b140162 ile panolar (board) artık yalnızca silinmiyor, adı ve rengi de değiştirilebiliyor. Yeni pano formu, düzenlemeyi de karşılayan ortak bir forma dönüştürüldü. Bkz. [[panolar]].
+
+## [2026-07-11] is | README'ye panel ekran görüntüsü eklendi
+
+e5177a1 ile README'ye panelin ekran görüntüsü (`docs/panel.png`) eklendi. 3281d51 ile kırpılmış görüntü, kırpılmamış bir yakalamayla değiştirildi. Bkz. [[urun]].
+
+## [2026-12-16] duzeltme | Arama ve blob deposu hataları giderildi
+
+ccfe603 ile pano filtresi sonuç limitinden önce uygulanır oldu, sonuçlar önce sabitlenenler olacak şekilde sıralandı. FTS5'in indeksleyemediği sorgularda (`://`, `@`) LIKE yedeği eklendi. Ardışık kopyada sahipsiz kalan blob dosyaları artık siliniyor. TIFF görseller yakalanırken PNG'ye çevriliyor. Bkz. [[fts5-arama]], [[blob-deposu]].
+
+## [2026-12-16] karar | Geçmiş varsayılan olarak sonsuza kadar tutuluyor
+
+06649da ile saklama süresinin varsayılanı bir aydan "sonsuz"a çevrildi. Öğeler kullanıcı istemeden budanmasın diye. Daha önce süre seçmiş kullanıcıların tercihi korunuyor. Bkz. [[sonsuz-gecmis]].
+
+## [2026-12-16] karar | Touch ID ile kilitli öğeler, güvenli panolar ve uygulama kilidi
+
+829be9c ile hassas öğeler Secure Enclave anahtarıyla şifrelenip Touch ID ile açılabilir oldu. Güvenli panoya bırakılan öğe kendiliğinden kilitleniyor. Panelin açılışı isteğe bağlı olarak Touch ID'ye bağlanabiliyor. Aynı committe Finder'a ⌘V gönderilmemesi, yeniden açılışta panelin gösterilmesi ve SQLite `secure_delete` da geldi. Bkz. [[touch-id-kilit]], [[finder-yapistirma-yok]], [[kilitli-ogeler]].
+
+## [2026-12-16] karar | Pano öğeleri budanmıyor, kartlara başlık verilebiliyor
+
+34cd3d2 ile saklama süresi dolsa bile panolardaki öğeler silinmiyor. Panolar kalıcı arşiv, geçmiş kısa ömürlü olabilsin diye. Kartlara aranabilir başlık verilebiliyor (⌘R). Başlıklar kilitli kartlarda da şifrelenmiyor. Bkz. [[pano-ogeleri-korunur]], [[panolar]].
+
+## [2026-12-17] wiki | Proje wiki'si kuruldu
+Nighttold'da işe yarayan LLM Wiki düzeni Copia'ya uyarlandı: `wiki/` (durum, log, açık sorular, gelen kutusu, 10 konu, 15 karar), `CLAUDE.md`'ye wiki kuralları, commit'te log kaydını zorunlu kılan `.githooks/pre-commit`, log için `merge=union` ve Obsidian ayarı. Copia'ya özgü skill'ler (`gunluk-kontrol`, `derle-ve-dene`, `migration-ekle`, `wiki-bakim`) ve iki denetçi ajan (`dokuman-denetimi`, `gizlilik-denetimi`) yazıldı. Sayfalar kodu ve git geçmişini okuyan üç ajanla çıkarıldı; bulunan 15 riskli nokta [[acik-sorular]] sayfasında. `CLAUDE.md`'deki "dosyalar blob'a yazılır" cümlesi düzeltildi: dosyalar yalnızca yol olarak saklanıyor. Bkz. [[wiki-obsidian]], [[skiller-ve-ajanlar]].

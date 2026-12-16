@@ -1,0 +1,37 @@
+---
+amac: "Nerede kaldık?" sorusunun cevabı; projenin şu anki aşaması, bitenler ve sıradaki işler.
+tur: durum
+guncelleme: 2026-12-17
+---
+# Nerede kaldık?
+
+**Şu anki aşama:** Copia çalışan, özellikleri büyük ölçüde tamamlanmış bir menü çubuğu pano yöneticisi. Temel akış (yakalama → depolama → arama → panel → yapıştırma) Temmuz 2026'da hazırdı. 16 Aralık 2026'da arama/blob hataları düzeltildi, geçmiş varsayılan olarak kalıcı yapıldı, Touch ID ile kilitli öğeler ve kart başlıkları eklendi. Sürüm numarası hâlâ 1.0. Etiketlenmiş bir sürüm, imzalı/notarize edilmiş bir dağıtım veya test hedefi yok. Ürün geliştirmede ileri, yayınlama tarafında başlangıçta.
+
+## Bitenler
+
+- Panonun otomatik yakalanması: düz metin, zengin metin, görsel, dosya, URL. Parola yöneticilerinin "concealed" içeriği ve seçilen uygulamalar atlanıyor. [[pano-yakalama]], [[changecount-yoklama]], [[gizlilik]]
+- ⌘⇧V ile açılan, odak çalmayan panel. Seçilen öğe önceki uygulamaya yapıştırılıyor. Erişilebilirlik izni yoksa yalnızca kopyalanıyor. [[panel-ve-yapistirma]], [[odak-calmayan-panel]], [[finder-yapistirma-yok]]
+- FTS5 ile önek araması ve tür/uygulama/pano filtreleri. LIKE yedeği var. [[fts5-arama]], [[depolama-ve-arama]]
+- Yerel SQLite ve blob deposu. Ağ yok. [[yalnizca-yerel-veri]], [[blob-deposu]]
+- Panolar (board): oluşturma, sürükle-bırak, ad/renk düzenleme, silme. Panodaki öğeler budanmıyor. [[panolar]], [[pano-ogeleri-korunur]]
+- Sabitleme, metin öğesini düzenleme, kart başlığı. [[panel-ve-yapistirma]]
+- Saklama süresi ayarı. Varsayılan "sonsuz". [[sonsuz-gecmis]], [[ayarlar-ve-kisayollar]]
+- Touch ID ile kilitli öğeler, güvenli panolar, isteğe bağlı uygulama kilidi. [[touch-id-kilit]], [[kilitli-ogeler]]
+- Ayarlanabilir kısayollar, girişte başlatma, menü çubuğu simgesi. [[ayarlar-ve-kisayollar]], [[menu-cubugu-ajani]]
+- Proje wiki'si, commit kancası, skill'ler ve denetçi ajanlar (2026-12-17). [[wiki-obsidian]], [[skiller-ve-ajanlar]]
+- Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
+
+## Sırada
+
+> Aşağıdakiler yalnızca repoda görülen boşluklardan çıkarıldı. Kodda hiç TODO/FIXME yok. Sıralama ve öncelik **sahibin teyidini bekliyor**.
+
+- [[acik-sorular]] → "Koddaki riskler": özellikle onaysız "Clear History", kilitlemede içerik kaybı ve kasa anahtarının sessizce yeniden üretilmesi. Hangilerinin düzeltileceğine sen karar ver.
+- README'yi güncellemek. Kısayol tablosunda ⌘L (kilitle) ve ⌘R (başlık) yok. "Old items are pruned automatically" cümlesi yeni varsayılanla ([[sonsuz-gecmis]]) ve pano korumasıyla ([[pano-ogeleri-korunur]]) uyuşmuyor.
+- CONTRIBUTING'deki proje düzeni listesini güncellemek. 829be9c ile gelen `Copia/Security` klasörü orada yok.
+- Uygulama ikon setinde ad sonu " 1" olan kopya PNG dosyaları duruyor (`Copia/Assets.xcassets/AppIcon.appiconset/`). Temizlik gerekebilir.
+- Dağıtım: imzalama, notarization, sürüm etiketi ve indirme kanalı yok. Açık kaynak bir uygulama için bir sonraki büyük adım bu görünüyor. [[acik-sorular]]
+- Test hedefi yok. Özellikle şifreleme ve migration'lar için otomatik test eklenmesi düşünülebilir. [[acik-sorular]]
+
+## Bekleyen kullanıcı işleri
+
+Senden karar veya iş bekleyen her şey [[acik-sorular]] sayfasında.

@@ -1,0 +1,2 @@
+# Two sessions (worktrees) append to the log at once; keeping both sides is always the right merge.
+wiki/log.md merge=union
