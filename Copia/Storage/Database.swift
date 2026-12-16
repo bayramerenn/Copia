@@ -104,6 +104,20 @@ nonisolated enum AppDatabase {
             }
         }
 
+        // User-defined board order. Existing boards keep their creation order.
+        migrator.registerMigration("v5-board-order") { db in
+            try db.alter(table: "board") { t in
+                t.add(column: "sortOrder", .integer).notNull().defaults(to: 0)
+            }
+            try db.execute(sql: """
+                UPDATE board SET sortOrder = (
+                    SELECT COUNT(*) FROM board AS earlier
+                    WHERE earlier.createdAt < board.createdAt
+                       OR (earlier.createdAt = board.createdAt AND earlier.id < board.id)
+                )
+                """)
+        }
+
         return migrator
     }
 }

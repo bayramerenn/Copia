@@ -183,6 +183,21 @@ final class PanelViewModel {
         reload()
     }
 
+    /// Moves a board to the position of another board while a board chip is
+    /// dragged over it, and persists the new order right away so a cancelled
+    /// drag still leaves a consistent order.
+    /// - Parameters:
+    ///   - boardId: The identifier of the board being dragged.
+    ///   - targetId: The identifier of the board it is hovering over.
+    func moveBoard(_ boardId: String, onto targetId: String) {
+        guard boardId != targetId,
+              let from = boards.firstIndex(where: { $0.id == boardId }),
+              let to = boards.firstIndex(where: { $0.id == targetId }) else { return }
+        let board = boards.remove(at: from)
+        boards.insert(board, at: to)
+        logFailure("reorder boards") { try repository.reorderBoards(ids: boards.map(\.id)) }
+    }
+
     /// Used by drag and drop to assign the item to a board.
     /// Assigns an item to a board (or removes it from any board when nil).
     /// Items dropped on a secure board are locked.

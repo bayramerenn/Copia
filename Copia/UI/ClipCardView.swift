@@ -56,6 +56,7 @@ struct ClipCardView: View {
     /// drops (assigning to a board), the item id is recorded in DragSession.
     /// - Returns: An item provider for the drag, after recording the item id in `DragSession`.
     private func dragItemProvider() -> NSItemProvider {
+        DragSession.draggedBoardID = nil
         DragSession.draggedItemID = item.id
         return contentItemProvider()
     }

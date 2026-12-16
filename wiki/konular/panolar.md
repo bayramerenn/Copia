@@ -11,7 +11,7 @@ guncelleme: 2026-12-17
 
 Pano, kullanıcının öğeleri gruplamak için açtığı renkli bir kategoridir ("Müşteri A", "SQL parçaları" gibi). Panelin üst şeridinde çip olarak görünür; en baştaki "Clipboard History" çipi panosuz tüm geçmiştir.
 
-- Model: `Copia/Storage/Board.swift` (ad, renk, oluşturulma zamanı, güvenli mi).
+- Model: `Copia/Storage/Board.swift` (ad, renk, oluşturulma zamanı, güvenli mi, şeritteki sırası).
 - Bir öğe **en fazla bir** panoya aittir (`ClipItem.boardId`). Öğe kopyalanmaz, sadece etiketlenir; geçmişte de görünmeye devam eder.
 - İşlemler: `Copia/Storage/ClipRepository.swift` (oluştur, güncelle, sil, ata). Arayüz: `Copia/UI/BoardChip.swift`, `Copia/UI/PanelView.swift`, durum: `Copia/UI/PanelViewModel.swift`.
 
@@ -26,6 +26,7 @@ Pano, kullanıcının öğeleri gruplamak için açtığı renkli bir kategoridi
 
 - Kart bir çipe bırakılınca o panoya atanır; "Clipboard History" çipine bırakmak atamayı kaldırır.
 - macOS sürüklemesi kimlik taşımadığı için sürüklenen öğenin kimliği `DragSession.draggedItemID` içinde tutulur (`Copia/UI/BoardChip.swift`). Panel dışından gelen sürükleme bu yüzden çipe bırakılamaz.
+- **Sıralama (2026-12-17):** Pano çipi başka bir pano çipinin üstüne sürüklenince anında onun yerine geçer; sıra her yer değiştirmede kaydedilir, bu yüzden sürükleme yarıda bırakılsa da sıra tutarlı kalır. "Clipboard History" çipi hep başta durur, sürüklenemez. Yeni pano şeridin sonuna eklenir. Sürüklenen pano `DragSession.draggedBoardID` ile tanınır ve dışarıya metin olarak bırakılamaz. Karar: [[pano-siralama]].
 - Aynı sürükleme panelin dışına (başka uygulamaya) bırakılırsa içerik oraya yapıştırılır. Kilitli öğe dışarı **sürüklenemez** (boş sağlayıcı döner), ama panoya bırakılabilir.
 
 ## Güvenli panolar

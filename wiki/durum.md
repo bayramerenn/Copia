@@ -13,7 +13,7 @@ guncelleme: 2026-12-17
 - ⌘⇧V ile açılan, odak çalmayan panel. Seçilen öğe önceki uygulamaya yapıştırılıyor. Erişilebilirlik izni yoksa yalnızca kopyalanıyor. [[panel-ve-yapistirma]], [[odak-calmayan-panel]], [[finder-yapistirma-yok]]
 - FTS5 ile önek araması ve tür/uygulama/pano filtreleri. LIKE yedeği var. [[fts5-arama]], [[depolama-ve-arama]]
 - Yerel SQLite ve blob deposu. Ağ yok. [[yalnizca-yerel-veri]], [[blob-deposu]]
-- Panolar (board): oluşturma, sürükle-bırak, ad/renk düzenleme, silme. Panodaki öğeler budanmıyor. [[panolar]], [[pano-ogeleri-korunur]]
+- Panolar (board): oluşturma, sürükle-bırak, ad/renk düzenleme, silme, çipleri sürükleyerek sıralama (2026-12-17; derlendi, uygulamada henüz denenmedi). Panodaki öğeler budanmıyor. [[panolar]], [[pano-ogeleri-korunur]]
 - Sabitleme, metin öğesini düzenleme, kart başlığı. [[panel-ve-yapistirma]]
 - Saklama süresi ayarı. Varsayılan "sonsuz". [[sonsuz-gecmis]], [[ayarlar-ve-kisayollar]]
 - Touch ID ile kilitli öğeler, güvenli panolar, isteğe bağlı uygulama kilidi. [[touch-id-kilit]], [[kilitli-ogeler]]

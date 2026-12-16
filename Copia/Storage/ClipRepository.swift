@@ -186,16 +186,29 @@ nonisolated final class ClipRepository: Sendable {
 
     // MARK: Board (category) operations
 
-    /// Fetches all boards ordered by creation time.
-    /// - Returns: The boards ordered by `createdAt` ascending.
+    /// Fetches all boards in the user's order.
+    /// - Returns: The boards ordered by `sortOrder`, then `createdAt` ascending.
     /// - Throws: A database error if the read fails.
     func fetchBoards() throws -> [Board] {
         try queue.read { db in
-            try Board.order(Column("createdAt")).fetchAll(db)
+            try Board.order(Column("sortOrder"), Column("createdAt")).fetchAll(db)
         }
     }
 
-    /// Creates and persists a new board.
+    /// Stores a new board order: each board's `sortOrder` becomes its index in `ids`.
+    /// Boards not listed keep their current value.
+    /// - Parameter ids: Board identifiers in the desired display order.
+    /// - Throws: A database error if the write fails.
+    func reorderBoards(ids: [String]) throws {
+        try queue.write { db in
+            for (index, id) in ids.enumerated() {
+                try db.execute(sql: "UPDATE board SET sortOrder = ? WHERE id = ?",
+                               arguments: [index, id])
+            }
+        }
+    }
+
+    /// Creates and persists a new board at the end of the strip.
     /// - Parameters:
     ///   - name: The display name of the board.
     ///   - colorHex: The board's color as a hex string (without a leading "#").
@@ -203,10 +216,13 @@ nonisolated final class ClipRepository: Sendable {
     /// - Returns: The newly created board.
     /// - Throws: A database error if the write fails.
     func createBoard(name: String, colorHex: String, isSecure: Bool = false) throws -> Board {
-        let board = Board(id: UUID().uuidString, name: name,
-                          colorHex: colorHex, createdAt: Date(), isSecure: isSecure)
-        try queue.write { db in try board.insert(db) }
-        return board
+        try queue.write { db in
+            let last = try Int.fetchOne(db, sql: "SELECT MAX(sortOrder) FROM board") ?? -1
+            let board = Board(id: UUID().uuidString, name: name, colorHex: colorHex,
+                              createdAt: Date(), isSecure: isSecure, sortOrder: last + 1)
+            try board.insert(db)
+            return board
+        }
     }
 
     /// Updates an existing board's name, color and secure flag.
@@ -547,11 +563,11 @@ extension ClipRepository {
 extension ClipRepository {
     /// Reads every board and every item (locked items still encrypted) in one
     /// consistent snapshot, for writing a backup.
-    /// - Returns: All boards ordered by `createdAt`, and all items ordered by `createdAt`.
+    /// - Returns: All boards in display order, and all items ordered by `createdAt`.
     /// - Throws: A database error if the read fails.
     func fetchAllForBackup() throws -> (boards: [Board], items: [ClipItem]) {
         try queue.read { db in
-            let boards = try Board.order(Column("createdAt")).fetchAll(db)
+            let boards = try Board.order(Column("sortOrder"), Column("createdAt")).fetchAll(db)
             let items = try ClipItem.order(Column("createdAt")).fetchAll(db)
             return (boards, items)
         }

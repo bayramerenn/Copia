@@ -141,7 +141,9 @@ struct PanelView: View {
                             isSelected: model.selectedBoardId == board.id,
                             onSelect: { model.selectedBoardId = board.id },
                             onDropItem: { id in model.assign(itemId: id, toBoard: board.id) },
-                            isSecure: board.isSecure
+                            isSecure: board.isSecure,
+                            boardID: board.id,
+                            onMoveBoard: { dragged in model.moveBoard(dragged, onto: board.id) }
                         )
                         .contextMenu {
                             Button("Edit Board…") {
