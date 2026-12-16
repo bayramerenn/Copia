@@ -74,18 +74,24 @@ nonisolated struct BackupItem: Codable, Sendable {
     var blobData: Data?
     /// The blob's file extension (without the dot), if the item has a blob.
     var blobExtension: String?
+    /// For a locked item backed up without Touch ID: its escrow copy (see
+    /// `BackupEscrow`). The plaintext fields and `blobData` are then empty.
+    var escrow: Data?
 }
 
 /// The JSON document encrypted inside a backup file.
 nonisolated struct BackupPayload: Codable, Sendable {
-    /// The payload format version; only `1` is understood.
-    var version: Int = 1
+    /// The payload format version: 1 (plaintext items only) or 2 (escrow copies allowed).
+    var version: Int = 2
     /// When the backup was created.
     var createdAt: Date
     /// All boards.
     var boards: [Board]
-    /// All items, with plaintext content.
+    /// All items, with plaintext content or an escrow copy.
     var items: [BackupItem]
+    /// The password-wrapped escrow private key; present when any item carries an
+    /// escrow copy.
+    var escrowKey: Data?
 }
 
 /// Writes password-encrypted backups of all boards and items to iCloud Drive and
@@ -106,8 +112,10 @@ nonisolated struct BackupService: Sendable {
     private static let maxIterations: UInt32 = 50_000_000
     /// Total header length: magic, salt and iteration count.
     private static let headerLength = 8 + 16 + 4
-    /// The payload version this build writes and reads.
-    private static let payloadVersion = 1
+    /// The payload version this build writes.
+    private static let payloadVersion = 2
+    /// The payload versions this build can read.
+    private static let readableVersions: Set<Int> = [1, 2]
     /// File extension of backup files.
     private static let fileExtension = "copiabackup"
     /// Number of backup files kept in the backup directory.
@@ -152,11 +160,35 @@ nonisolated struct BackupService: Sendable {
 
     // MARK: Backup
 
-    /// Whether a backup needs an authenticated context because some items are locked.
-    /// - Returns: `true` when any item is locked.
+    /// Whether a backup needs an authenticated context: some locked items have no
+    /// escrow copy (or no escrow key is set up), so they must be decrypted.
+    /// - Returns: `true` when a backup cannot be made without Touch ID.
     /// - Throws: A database error if the read fails.
     func needsAuthentication() throws -> Bool {
-        try repository.hasLockedItems()
+        guard BackupEscrow.isConfigured else { return try repository.hasLockedItems() }
+        return try !repository.lockedItemsWithoutEscrow().isEmpty
+    }
+
+    /// Creates escrow copies for locked items that lack one (items locked before
+    /// the backup password was set). Needs an authenticated context to decrypt them.
+    /// - Parameter context: An authenticated `LAContext` from `SecuritySession`.
+    /// - Returns: The number of escrow copies created.
+    /// - Throws: A database, vault or encoding error.
+    @discardableResult
+    func createMissingEscrow(context: LAContext) throws -> Int {
+        guard BackupEscrow.isConfigured else { return 0 }
+        var created = 0
+        for item in try repository.lockedItemsWithoutEscrow() {
+            let revealed = try repository.reveal(item, vault: vault, context: context)
+            let payload = EscrowPayload(textContent: revealed.item.textContent,
+                                        previewText: revealed.item.previewText,
+                                        blobData: revealed.blobData,
+                                        blobExtension: revealed.blobExtension)
+            guard let escrow = try BackupEscrow.seal(payload) else { break }
+            try repository.setEscrow(itemId: item.id, escrow: escrow)
+            created += 1
+        }
+        return created
     }
 
     /// Writes a new encrypted backup file to the backup directory, then deletes all
@@ -172,17 +204,22 @@ nonisolated struct BackupService: Sendable {
         guard let directory = Self.backupDirectory() else { throw BackupError.iCloudUnavailable }
 
         let snapshot = try repository.fetchAllForBackup()
-        if context == nil, snapshot.items.contains(where: \.isLocked) {
+        // Escrow copies are only usable together with the wrapped escrow key.
+        let escrowKey = BackupEscrow.wrappedPrivateKey()
+        let needsDecryption = snapshot.items.contains { $0.isLocked && ($0.escrow == nil || escrowKey == nil) }
+        if context == nil, needsDecryption {
             throw BackupError.authenticationRequired
         }
 
         var items: [BackupItem] = []
         items.reserveCapacity(snapshot.items.count)
         for item in snapshot.items {
-            items.append(try backupItem(for: item, context: context))
+            items.append(try backupItem(for: item, escrowUsable: escrowKey != nil, context: context))
         }
+        let usesEscrow = items.contains { $0.escrow != nil }
         let payload = BackupPayload(version: Self.payloadVersion, createdAt: Date(),
-                                    boards: snapshot.boards, items: items)
+                                    boards: snapshot.boards, items: items,
+                                    escrowKey: usesEscrow ? escrowKey : nil)
 
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
@@ -203,20 +240,27 @@ nonisolated struct BackupService: Sendable {
         return url
     }
 
-    /// Converts a stored item into its backup form, decrypting it if it is locked.
+    /// Converts a stored item into its backup form. A locked item is stored as its
+    /// escrow copy when one is usable; otherwise it is decrypted.
     /// - Parameters:
     ///   - item: The stored item.
-    ///   - context: An authenticated context, needed only for locked items.
-    /// - Returns: The backup item with plaintext content and inlined blob bytes.
-    /// - Throws: `BackupError.authenticationRequired` if the item is locked and
-    ///   `context` is `nil`, or a vault error if decryption fails.
-    private func backupItem(for item: ClipItem, context: LAContext?) throws -> BackupItem {
+    ///   - escrowUsable: Whether the escrow key exists, so escrow copies can be restored.
+    ///   - context: An authenticated context, needed only for locked items without
+    ///     a usable escrow copy.
+    /// - Returns: The backup item with plaintext content and inlined blob bytes, or
+    ///   with an escrow copy.
+    /// - Throws: `BackupError.authenticationRequired` if the item must be decrypted
+    ///   and `context` is `nil`, or a vault error if decryption fails.
+    private func backupItem(for item: ClipItem, escrowUsable: Bool, context: LAContext?) throws -> BackupItem {
         var text = item.textContent
         var preview = item.previewText
         var blobData: Data?
         var blobExtension: String?
+        var escrow: Data?
 
-        if item.isLocked {
+        if item.isLocked, escrowUsable, let itemEscrow = item.escrow {
+            escrow = itemEscrow
+        } else if item.isLocked {
             guard let context else { throw BackupError.authenticationRequired }
             let revealed = try repository.reveal(item, vault: vault, context: context)
             text = revealed.item.textContent
@@ -236,7 +280,7 @@ nonisolated struct BackupService: Sendable {
                           contentHash: item.contentHash, isPinned: item.isPinned,
                           createdAt: item.createdAt, lastUsedAt: item.lastUsedAt,
                           boardId: item.boardId, title: item.title, isLocked: item.isLocked,
-                          blobData: blobData, blobExtension: blobExtension)
+                          blobData: blobData, blobExtension: blobExtension, escrow: escrow)
     }
 
     /// Deletes all but the newest `keepCount` backup files in the directory.
@@ -277,7 +321,20 @@ nonisolated struct BackupService: Sendable {
         } catch {
             throw BackupError.malformedFile
         }
-        guard payload.version == Self.payloadVersion else { throw BackupError.malformedFile }
+        guard Self.readableVersions.contains(payload.version) else { throw BackupError.malformedFile }
+
+        // Open escrow copies with the escrow key carried by the backup.
+        var escrowPrivateKey: P256.KeyAgreement.PrivateKey?
+        if payload.items.contains(where: { $0.escrow != nil }) {
+            guard let wrapped = payload.escrowKey else { throw BackupError.malformedFile }
+            escrowPrivateKey = try BackupEscrow.privateKey(fromWrapped: wrapped, password: password)
+            // On a Mac without backups set up (e.g. a new Mac), adopt the password and
+            // escrow key, so re-locked items get escrow copies and backups continue.
+            if BackupPasswordStore.load() == nil, !BackupEscrow.isConfigured {
+                try BackupEscrow.adopt(wrapped: wrapped, password: password)
+                BackupPasswordStore.save(password)
+            }
+        }
 
         let existing = try repository.existingIds()
         var boardsInserted = 0
@@ -299,7 +356,16 @@ nonisolated struct BackupService: Sendable {
                 skipped += 1
                 continue
             }
-            try restoreItem(backupItem, knownBoards: knownBoards)
+            var plainItem = backupItem
+            if let escrow = backupItem.escrow, let escrowPrivateKey {
+                let content = try BackupEscrow.open(escrow, with: escrowPrivateKey)
+                plainItem.textContent = content.textContent
+                plainItem.previewText = content.previewText
+                plainItem.blobData = content.blobData
+                plainItem.blobExtension = content.blobExtension
+                plainItem.escrow = nil
+            }
+            try restoreItem(plainItem, knownBoards: knownBoards)
             itemsInserted += 1
         }
 
@@ -385,7 +451,7 @@ nonisolated struct BackupService: Sendable {
     ///   - password: The password to derive the key from.
     /// - Returns: The complete file contents (header followed by the AES-GCM box).
     /// - Throws: An error if random bytes, key derivation or encryption fail.
-    private static func encrypt(_ plaintext: Data, password: String) throws -> Data {
+    static func encrypt(_ plaintext: Data, password: String) throws -> Data {
         var salt = Data(count: saltLength)
         let status = salt.withUnsafeMutableBytes {
             SecRandomCopyBytes(kSecRandomDefault, saltLength, $0.baseAddress!)
@@ -410,7 +476,7 @@ nonisolated struct BackupService: Sendable {
     /// - Returns: The decrypted JSON payload.
     /// - Throws: `BackupError.malformedFile` for a bad magic, truncated file or
     ///   invalid iteration count; `BackupError.wrongPassword` if authentication fails.
-    private static func decrypt(_ fileData: Data, password: String) throws -> Data {
+    static func decrypt(_ fileData: Data, password: String) throws -> Data {
         let data = Data(fileData) // Rebase indices to 0.
         // A GCM box holds at least a 12-byte nonce and a 16-byte tag.
         guard data.count >= headerLength + 28, data.prefix(magic.count) == magic else {

@@ -49,6 +49,9 @@ nonisolated struct ClipItem: Codable, Sendable, Identifiable, Equatable,
     var isLocked: Bool = false
     /// The encrypted `LockedPayload` (text and preview) of a locked item; `nil` otherwise.
     var secret: Data?
+    /// The escrow copy of a locked item's content, sealed to the backup escrow key
+    /// (see `BackupEscrow`); `nil` for unlocked items or when backups are not set up.
+    var escrow: Data?
 
     /// Name of the database table backing this record.
     static let databaseTableName = "clipItem"

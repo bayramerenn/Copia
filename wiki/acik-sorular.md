@@ -41,7 +41,7 @@ Wiki kurulurken kodu okuyan ajanların gördüğü, henüz düzeltilmemiş nokta
 
 ## Araştırılacaklar
 
-- Kilitli kart varsa otomatik yedek, kartları çözmek için Touch ID ile açılan bir oturumu bekliyor; kullanıcı gün boyunca hiç Touch ID kullanmazsa o gün yedek alınmıyor. Öneri: kart kilitlenirken yedek parolasıyla açılan ikinci bir şifreli kopya tutmak; böylece yedek Touch ID'siz alınır. Sahip henüz karar vermedi ([[sifreli-icloud-yedek]]).
+- Yeni bir Mac'te geri yüklemenin parolayı ve escrow anahtarını o Mac'e kurması gerçek anahtarlıkla denenmedi ([[yedekleme]]).
 - Geri yükleme, iCloud'un diskten kaldırdığı (yalnızca bulutta duran) bir yedek dosyasını önce indirmeyi `NSFileCoordinator` ile tetikliyor; bu yol denenmedi ([[yedekleme]]).
 
 - Tekilleştirme yalnızca en son kayda karşı yapılıyor ([[depolama-ve-arama]]). Aynı içerik araya başka kopya girince yeni satır oluyor. Bu istenen davranış mı, yoksa tüm geçmişte tekilleştirme mi gerekiyor?

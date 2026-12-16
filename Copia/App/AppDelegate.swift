@@ -104,10 +104,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// repeating timer, and an observer that backs up (including locked items)
     /// right after the user unlocks with Touch ID.
     private func startAutoBackup() {
+        setUpEscrowKeyIfNeeded()
         unlockObserver = NotificationCenter.default.addObserver(
             forName: .securitySessionUnlocked, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.createMissingEscrow(context: SecuritySession.shared.context)
                 self?.runAutoBackup(context: SecuritySession.shared.context)
             }
         }
@@ -145,6 +147,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return false
         }
         return true
+    }
+
+    /// Creates the backup escrow key for a backup password set before escrow
+    /// copies existed. Needs no prompt: the password is in the keychain.
+    private func setUpEscrowKeyIfNeeded() {
+        guard !BackupEscrow.isConfigured, let password = BackupPasswordStore.load() else { return }
+        do {
+            try repository?.clearAllEscrow()
+            try BackupEscrow.create(password: password)
+        } catch {
+            NSLog("Copia: escrow key setup failed: \(error)")
+        }
+    }
+
+    /// Creates escrow copies for locked items that lack one, using the context of
+    /// a Touch ID unlock that just happened. After this, backups need no Touch ID.
+    /// - Parameter context: The authenticated context, or `nil` to do nothing.
+    private func createMissingEscrow(context: LAContext?) {
+        guard let context, let backupService else { return }
+        do {
+            try backupService.createMissingEscrow(context: context)
+        } catch {
+            NSLog("Copia: creating escrow copies failed: \(error)")
+        }
     }
 
     /// Runs an auto-backup if one is due, recording the time on success.

@@ -30,6 +30,7 @@ Hassas bir öğe ⌘L ile ya da güvenli bir panoya bırakılarak kilitlenir. Ki
 - Düz metin sütunları **boşaltılır**; bu, öğeyi FTS indeksinden de çıkarır.
 - Blob dosyası şifrelenip `.sealed` uzantılı yeni dosyaya yazılır, düz blob silinir.
 - `contentHash` rastgele bir değerle değiştirilir.
+- Yedek parolası belirlenmişse içeriğin ikinci bir şifreli kopyası (`escrow`) yedek anahtarına mühürlenir; yedekler kartı Touch ID'siz taşıyabilsin diye ([[yedekleme]]).
 - **Başlık şifrelenmez** ve aranabilir kalır. Başlığa sır yazılmamalı.
 - Kilitli öğe yerinde düzenlenemez.
 

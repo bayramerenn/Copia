@@ -448,16 +448,22 @@ extension ClipRepository {
                                     previewText: item.previewText,
                                     blobExtension: blobURL?.pathExtension)
         let secret = try vault.seal(JSONEncoder().encode(payload))
+        let blobData = blobURL.flatMap { try? Data(contentsOf: $0) }
         var sealedBlobPath: String?
-        if let blobURL, let data = try? Data(contentsOf: blobURL) {
-            sealedBlobPath = try BlobStore().save(vault.seal(data), fileExtension: "sealed")
+        if let blobData {
+            sealedBlobPath = try BlobStore().save(vault.seal(blobData), fileExtension: "sealed")
         }
+        // The escrow copy lets backups include this item without Touch ID.
+        let escrow = try BackupEscrow.seal(EscrowPayload(
+            textContent: item.textContent, previewText: item.previewText,
+            blobData: blobData, blobExtension: blobData == nil ? nil : blobURL?.pathExtension))
 
         do {
             try queue.write { db in
                 guard var current = try ClipItem.fetchOne(db, key: itemId) else { return }
                 current.isLocked = true
                 current.secret = secret
+                current.escrow = escrow
                 current.textContent = nil
                 current.previewText = nil
                 current.blobPath = sealedBlobPath
@@ -535,6 +541,7 @@ extension ClipRepository {
                 guard var current = try ClipItem.fetchOne(db, key: itemId) else { return }
                 current.isLocked = false
                 current.secret = nil
+                current.escrow = nil
                 current.textContent = revealed.item.textContent
                 current.previewText = revealed.item.previewText
                 current.blobPath = plainBlobPath
@@ -579,6 +586,35 @@ extension ClipRepository {
     func hasLockedItems() throws -> Bool {
         try queue.read { db in
             try ClipItem.filter(Column("isLocked") == true).fetchCount(db) > 0
+        }
+    }
+
+    /// Returns the locked items that have no escrow copy yet.
+    /// - Returns: Locked items whose `escrow` is `nil`.
+    /// - Throws: A database error if the read fails.
+    func lockedItemsWithoutEscrow() throws -> [ClipItem] {
+        try queue.read { db in
+            try ClipItem.filter(Column("isLocked") == true && Column("escrow") == nil).fetchAll(db)
+        }
+    }
+
+    /// Stores the escrow copy of a locked item.
+    /// - Parameters:
+    ///   - itemId: The identifier of the locked item.
+    ///   - escrow: The escrow copy.
+    /// - Throws: A database error if the write fails.
+    func setEscrow(itemId: String, escrow: Data) throws {
+        try queue.write { db in
+            try db.execute(sql: "UPDATE clipItem SET escrow = ? WHERE id = ? AND isLocked = 1",
+                           arguments: [escrow, itemId])
+        }
+    }
+
+    /// Removes every escrow copy, e.g. when the backup password is removed.
+    /// - Throws: A database error if the write fails.
+    func clearAllEscrow() throws {
+        try queue.write { db in
+            try db.execute(sql: "UPDATE clipItem SET escrow = NULL")
         }
     }
 

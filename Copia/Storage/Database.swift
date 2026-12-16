@@ -118,6 +118,14 @@ nonisolated enum AppDatabase {
                 """)
         }
 
+        // Escrow copy of a locked item's content, sealed to the backup escrow key so
+        // backups can include locked items without Touch ID (see BackupEscrow).
+        migrator.registerMigration("v5-escrow") { db in
+            try db.alter(table: "clipItem") { t in
+                t.add(column: "escrow", .blob)
+            }
+        }
+
         return migrator
     }
 }

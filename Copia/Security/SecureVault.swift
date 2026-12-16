@@ -62,18 +62,59 @@ nonisolated final class SecureVault: Sendable {
     /// - Throws: `SecureVaultError.keyUnavailable` if the key pair cannot be created,
     ///   or a CryptoKit error if encryption fails.
     func seal(_ plaintext: Data) throws -> Data {
-        let recipient = try publicKey()
+        try Self.seal(plaintext, to: publicKey())
+    }
+
+    /// Encrypts data for any P-256 recipient in the vault ciphertext format.
+    /// Also used for the backup escrow copy of locked items.
+    /// - Parameters:
+    ///   - plaintext: The bytes to encrypt.
+    ///   - recipient: The public key whose private half can open the result.
+    /// - Returns: The ciphertext in the vault format.
+    /// - Throws: A CryptoKit error if key agreement or encryption fails.
+    static func seal(_ plaintext: Data, to recipient: P256.KeyAgreement.PublicKey) throws -> Data {
         let ephemeral = P256.KeyAgreement.PrivateKey()
         let shared = try ephemeral.sharedSecretFromKeyAgreement(with: recipient)
         let ephemeralPublic = ephemeral.publicKey.x963Representation
-        let key = Self.deriveKey(from: shared, ephemeralPublic: ephemeralPublic)
+        let key = deriveKey(from: shared, ephemeralPublic: ephemeralPublic)
         guard let box = try AES.GCM.seal(plaintext, using: key).combined else {
             throw SecureVaultError.malformedCiphertext
         }
-        var out = Data([Self.formatVersion])
+        var out = Data([formatVersion])
         out.append(ephemeralPublic)
         out.append(box)
         return out
+    }
+
+    /// Decrypts vault-format ciphertext with a software private key.
+    /// Used for backup escrow copies; locked items use `open(_:context:)`.
+    /// - Parameters:
+    ///   - ciphertext: The bytes to decrypt.
+    ///   - privateKey: The private key matching the recipient the data was sealed to.
+    /// - Returns: The decrypted plaintext.
+    /// - Throws: `SecureVaultError.malformedCiphertext` if the data is malformed,
+    ///   or a CryptoKit error if authentication of the ciphertext fails.
+    static func open(_ ciphertext: Data, with privateKey: P256.KeyAgreement.PrivateKey) throws -> Data {
+        let (peer, ephemeralPublic, box) = try parse(ciphertext)
+        let shared = try privateKey.sharedSecretFromKeyAgreement(with: peer)
+        return try AES.GCM.open(box, using: deriveKey(from: shared, ephemeralPublic: ephemeralPublic))
+    }
+
+    /// Splits vault-format ciphertext into its parts.
+    /// - Parameter ciphertext: The bytes to parse.
+    /// - Returns: The sender's ephemeral public key, its X9.63 bytes, and the AES-GCM box.
+    /// - Throws: `SecureVaultError.malformedCiphertext` if the data is malformed.
+    private static func parse(_ ciphertext: Data) throws
+        -> (P256.KeyAgreement.PublicKey, Data, AES.GCM.SealedBox) {
+        let data = Data(ciphertext) // Rebase indices to 0.
+        let headerLength = 1 + publicKeyLength
+        guard data.count > headerLength, data.first == formatVersion else {
+            throw SecureVaultError.malformedCiphertext
+        }
+        let ephemeralPublic = data.subdata(in: 1..<headerLength)
+        let box = try AES.GCM.SealedBox(combined: data.subdata(in: headerLength..<data.count))
+        let peer = try P256.KeyAgreement.PublicKey(x963Representation: ephemeralPublic)
+        return (peer, ephemeralPublic, box)
     }
 
     /// Decrypts ciphertext produced by `seal(_:)`.

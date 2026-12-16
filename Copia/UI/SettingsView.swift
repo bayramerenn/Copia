@@ -319,7 +319,7 @@ struct BackupSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Copia backs up once a day to iCloud Drive › Copia Backups, encrypted with your backup password. Backups that include locked items are made after you unlock with Touch ID. The newest 7 backups are kept.")
+                Text("Copia backs up once a day to iCloud Drive › Copia Backups, encrypted with your backup password. Locked items are included without Touch ID: each keeps a second copy that only your backup password can open. The newest 7 backups are kept.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -328,12 +328,7 @@ struct BackupSettingsView: View {
         .onAppear(perform: refreshState)
         .sheet(isPresented: $showPasswordSheet) {
             BackupPasswordSheet(isChange: hasPassword) { password in
-                if BackupPasswordStore.save(password) {
-                    statusMessage = "Backup password saved."
-                } else {
-                    statusMessage = "Could not save the backup password to the keychain."
-                }
-                refreshState()
+                savePassword(password)
             }
         }
         .sheet(isPresented: $showRestoreSheet) {
@@ -363,11 +358,57 @@ struct BackupSettingsView: View {
         }
     }
 
-    /// Asks for Touch ID, then deletes the stored backup password, which stops auto-backups.
+    /// Saves a new or changed backup password and sets up the escrow key, so
+    /// backups can include locked items without Touch ID. A changed password
+    /// re-wraps the existing escrow key; existing escrow copies stay valid.
+    /// Locked items without an escrow copy get one after a single Touch ID prompt.
+    /// - Parameter password: The new backup password.
+    private func savePassword(_ password: String) {
+        let oldPassword = BackupPasswordStore.load()
+        guard BackupPasswordStore.save(password) else {
+            statusMessage = "Could not save the backup password to the keychain."
+            return
+        }
+        do {
+            if let oldPassword, BackupEscrow.isConfigured {
+                try BackupEscrow.rewrap(oldPassword: oldPassword, newPassword: password)
+            } else {
+                try AppEnvironment.shared.repository?.clearAllEscrow()
+                try BackupEscrow.create(password: password)
+            }
+        } catch {
+            statusMessage = error.localizedDescription
+            refreshState()
+            return
+        }
+        statusMessage = "Backup password saved."
+        refreshState()
+        prepareLockedItems()
+    }
+
+    /// Creates escrow copies for locked items that lack one; asks for Touch ID once.
+    private func prepareLockedItems() {
+        guard let service, (try? service.needsAuthentication()) == true else { return }
+        Task {
+            guard await SecuritySession.shared.unlock(reason: "prepare your locked items for automatic backups"),
+                  let context = SecuritySession.shared.context else { return }
+            do {
+                try service.createMissingEscrow(context: context)
+                statusMessage = "Backup password saved. Locked items are now backed up automatically."
+            } catch {
+                statusMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Asks for Touch ID, then deletes the stored backup password, the escrow key
+    /// and every escrow copy, which stops auto-backups.
     private func removePassword() {
         Task {
             guard await SecuritySession.shared.unlock(reason: "change the backup password") else { return }
             BackupPasswordStore.delete()
+            BackupEscrow.remove()
+            try? AppEnvironment.shared.repository?.clearAllEscrow()
             statusMessage = "Backup password removed. Automatic backups are off."
             refreshState()
         }
@@ -385,6 +426,8 @@ struct BackupSettingsView: View {
                 if try service.needsAuthentication() {
                     guard await SecuritySession.shared.unlock(reason: "back up your locked items") else { return }
                     context = SecuritySession.shared.context
+                    // Prepare escrow copies so the next backups need no Touch ID.
+                    if let context { try service.createMissingEscrow(context: context) }
                 }
                 _ = try service.backup(password: password, context: context)
                 lastBackupAt = Date()
