@@ -59,3 +59,6 @@ Kilitli kart varken otomatik yedek Touch ID'yi bekliyordu; sahip bunu kaldırmak
 
 ## [2026-12-17] karar | Değişmeyen içerik yeniden yedeklenmiyor
 Sahip, değişmeyen içeriğin her gün yeniden yedeklenmesini sorguladı. 7 yedek sınırı yüzünden aynı yedekler farklı eski yedekleri siliyordu; artık her yedeğin içerik parmak izi saklanıyor ve aynıysa dosya yazılmıyor. Kartı yalnızca kullanmak değişiklik sayılmıyor, kilitli kartlar Touch ID'siz karşılaştırılıyor. Altı senaryo yalıtılmış bir ana klasörde denendi. Bkz. [[yedekleme]], [[sifreli-icloud-yedek]].
+
+## [2026-12-17] test | Ayarlar kısayolu ve değişiklik kontrolü sahipte doğrulandı
+Sahip, gerçek kurulumda panelde ⌘, ile Ayarlar'ın açıldığını ve "Back Up Now"ın değişiklik yokken yedek almayıp "Already up to date" dediğini doğruladı. Yeni Mac'e geri yükleme ve yalnızca bulutta duran yedekten geri yükleme testleri sahibin isteğiyle sonraya bırakıldı; [[durum]] ve [[acik-sorular]] sayfalarına not edildi. Bkz. [[yedekleme]], [[kendi-ayarlar-penceresi]].

@@ -29,6 +29,8 @@ guncelleme: 2026-12-17
 
 > Aşağıdakiler yalnızca repoda görülen boşluklardan çıkarıldı. Kodda hiç TODO/FIXME yok. Sıralama ve öncelik **sahibin teyidini bekliyor**.
 
+- **Ertelenen yedek testleri (sahip "sonra yaparız" dedi, 2026-12-17):** (1) yeni bir Mac'te ya da ikinci bir kullanıcı hesabında geri yükleme; yedek parolası ve escrow anahtarının oraya kendiliğinden kurulduğunu görmek, (2) iCloud'un yalnızca bulutta tuttuğu bir yedek dosyasından geri yükleme. [[yedekleme]], [[acik-sorular]]
+
 - [[acik-sorular]] → "Koddaki riskler": özellikle onaysız "Clear History", kilitlemede içerik kaybı ve kasa anahtarının sessizce yeniden üretilmesi. Hangilerinin düzeltileceğine sen karar ver.
 - README'yi güncellemek. Kısayol tablosunda ⌘L (kilitle) ve ⌘R (başlık) yok. "Old items are pruned automatically" cümlesi yeni varsayılanla ([[sonsuz-gecmis]]) ve pano korumasıyla ([[pano-ogeleri-korunur]]) uyuşmuyor.
 - CONTRIBUTING'deki proje düzeni listesini güncellemek. 829be9c ile gelen `Copia/Security` klasörü orada yok.

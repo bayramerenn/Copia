@@ -41,8 +41,8 @@ Wiki kurulurken kodu okuyan ajanların gördüğü, henüz düzeltilmemiş nokta
 
 ## Araştırılacaklar
 
-- Yeni bir Mac'te geri yüklemenin parolayı ve escrow anahtarını o Mac'e kurması gerçek anahtarlıkla denenmedi ([[yedekleme]]).
-- Geri yükleme, iCloud'un diskten kaldırdığı (yalnızca bulutta duran) bir yedek dosyasını önce indirmeyi `NSFileCoordinator` ile tetikliyor; bu yol denenmedi ([[yedekleme]]).
+- Yeni bir Mac'te geri yüklemenin parolayı ve escrow anahtarını o Mac'e kurması gerçek anahtarlıkla denenmedi ([[yedekleme]]). Sahip bu testi sonraya erteledi; nasıl denenir: ikinci bir Mac'te ya da ayrı bir macOS kullanıcı hesabında Copia'yı kurup Settings › Backup › Restore from Backup.
+- Geri yükleme, iCloud'un diskten kaldırdığı (yalnızca bulutta duran) bir yedek dosyasını önce indirmeyi `NSFileCoordinator` ile tetikliyor; bu yol denenmedi ([[yedekleme]]). Sahip bu testi sonraya erteledi; nasıl denenir: Finder'da yedek dosyasına sağ tık › "Remove Download", sonra o dosyadan geri yükleme.
 
 - Tekilleştirme yalnızca en son kayda karşı yapılıyor ([[depolama-ve-arama]]). Aynı içerik araya başka kopya girince yeni satır oluyor. Bu istenen davranış mı, yoksa tüm geçmişte tekilleştirme mi gerekiyor?
 - Sonsuz geçmişte ([[sonsuz-gecmis]]) veritabanı ve `blobs/` klasörü zamanla ne kadar büyüyor? Arama hızı binlerce görselde nasıl? Boyut sınırı veya uyarı gerekir mi?
