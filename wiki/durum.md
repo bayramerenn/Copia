@@ -21,7 +21,8 @@ guncelleme: 2026-12-17
 - Proje wiki'si, commit kancası (log ve durum sayfasını zorunlu tutuyor), skill'ler ve denetçi ajanlar (2026-12-17). [[wiki-obsidian]], [[skiller-ve-ajanlar]]
 - Parolayla şifrelenmiş iCloud yedeği ve geri yükleme (2026-12-17). Sahip parolasını belirledi, ilk yedek alındı. [[yedekleme]], [[sifreli-icloud-yedek]]
 - Ayarlar penceresi artık her zaman önde ve o anki masaüstü alanında açılıyor; panelde ⌘, çalışıyor (2026-12-17). [[kendi-ayarlar-penceresi]]
-- Kilitli kartlar yedeğe Touch ID'siz giriyor: kilitlenirken yedek parolasıyla açılan ikinci bir şifreli kopya tutuluyor (2026-12-17). Sahibin mevcut tek kilitli kartının kopyası, kurulu sürümde ilk Touch ID onayında hazırlanacak. [[yedekleme]]
+- Kilitli kartlar yedeğe Touch ID'siz giriyor: kilitlenirken yedek parolasıyla açılan ikinci bir şifreli kopya tutuluyor (2026-12-17). Sahibin kilitli kartının kopyası hazırlandı, "Back Up Now" Touch ID istemeden çalıştı. [[yedekleme]]
+- Son yedekten beri değişiklik yoksa yeni yedek alınmıyor; 7 yedek 7 farklı durumu tutuyor (2026-12-17). [[yedekleme]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 
 ## Sırada

@@ -40,6 +40,16 @@ nonisolated struct RestoreSummary: Sendable {
     let skipped: Int
 }
 
+/// The outcome of a backup attempt.
+nonisolated struct BackupResult: Sendable {
+    /// The new backup file, or `nil` when nothing changed since the previous backup
+    /// and no file was written.
+    let url: URL?
+    /// The fingerprint of the backed-up content; pass it to the next backup to skip
+    /// it when nothing has changed.
+    let fingerprint: String
+}
+
 /// One clipboard item as stored in a backup: every `ClipItem` field except the
 /// machine-bound `secret` and the local `blobPath`, with plaintext content
 /// (decrypted for locked items) and the blob bytes inlined.
@@ -193,14 +203,23 @@ nonisolated struct BackupService: Sendable {
 
     /// Writes a new encrypted backup file to the backup directory, then deletes all
     /// but the newest seven backup files there.
+    ///
+    /// When the content is unchanged since the backup that produced
+    /// `previousFingerprint` (and a backup file still exists), nothing is written:
+    /// identical backups would only push older, different ones out of the seven
+    /// that are kept. Locked items are compared through their escrow copies, so
+    /// the check needs no Touch ID. Using an item (its `lastUsedAt`) does not
+    /// count as a change.
     /// - Parameters:
     ///   - password: The password the backup is encrypted with.
-    ///   - context: An authenticated `LAContext`, required when locked items exist.
-    /// - Returns: The URL of the new backup file.
+    ///   - context: An authenticated `LAContext`, required when locked items lack
+    ///     a usable escrow copy.
+    ///   - previousFingerprint: The fingerprint of the last backup, or `nil` to always write.
+    /// - Returns: The new file's URL (or `nil` when skipped) and the content fingerprint.
     /// - Throws: `BackupError.iCloudUnavailable` if iCloud Drive is missing,
-    ///   `BackupError.authenticationRequired` if locked items exist and `context` is
-    ///   `nil`, or a database, vault, encoding or file error.
-    func backup(password: String, context: LAContext?) throws -> URL {
+    ///   `BackupError.authenticationRequired` if locked items must be decrypted and
+    ///   `context` is `nil`, or a database, vault, encoding or file error.
+    func backup(password: String, context: LAContext?, previousFingerprint: String?) throws -> BackupResult {
         guard let directory = Self.backupDirectory() else { throw BackupError.iCloudUnavailable }
 
         let snapshot = try repository.fetchAllForBackup()
@@ -221,6 +240,11 @@ nonisolated struct BackupService: Sendable {
                                     boards: snapshot.boards, items: items,
                                     escrowKey: usesEscrow ? escrowKey : nil)
 
+        let fingerprint = try Self.fingerprint(of: payload)
+        if fingerprint == previousFingerprint, Self.hasBackupFiles(in: directory) {
+            return BackupResult(url: nil, fingerprint: fingerprint)
+        }
+
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         let plaintext = try encoder.encode(payload)
@@ -237,7 +261,36 @@ nonisolated struct BackupService: Sendable {
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
 
         pruneOldBackups(in: directory)
-        return url
+        return BackupResult(url: url, fingerprint: fingerprint)
+    }
+
+    /// Computes a stable fingerprint of a payload's content: SHA-256 of its JSON with
+    /// sorted keys, ignoring when the backup was made and when items were last used.
+    /// - Parameter payload: The payload to fingerprint.
+    /// - Returns: The hex-encoded SHA-256 digest.
+    /// - Throws: An encoding error.
+    private static func fingerprint(of payload: BackupPayload) throws -> String {
+        var normalized = payload
+        normalized.createdAt = Date(timeIntervalSince1970: 0)
+        normalized.items = payload.items.map { item in
+            var item = item
+            item.lastUsedAt = Date(timeIntervalSince1970: 0)
+            return item
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        encoder.dateEncodingStrategy = .secondsSince1970
+        return SHA256.hash(data: try encoder.encode(normalized))
+            .map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Whether the directory holds at least one backup file.
+    /// - Parameter directory: The backup directory.
+    /// - Returns: `true` if a `.copiabackup` file exists there.
+    private static func hasBackupFiles(in directory: URL) -> Bool {
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        return files.contains { $0.pathExtension == fileExtension }
     }
 
     /// Converts a stored item into its backup form. A locked item is stored as its

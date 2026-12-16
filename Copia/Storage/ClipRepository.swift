@@ -574,8 +574,10 @@ extension ClipRepository {
     /// - Throws: A database error if the read fails.
     func fetchAllForBackup() throws -> (boards: [Board], items: [ClipItem]) {
         try queue.read { db in
-            let boards = try Board.order(Column("sortOrder"), Column("createdAt")).fetchAll(db)
-            let items = try ClipItem.order(Column("createdAt")).fetchAll(db)
+            // Ordered fully (id breaks ties), so equal data always yields the same
+            // backup fingerprint.
+            let boards = try Board.order(Column("sortOrder"), Column("createdAt"), Column("id")).fetchAll(db)
+            let items = try ClipItem.order(Column("createdAt"), Column("id")).fetchAll(db)
             return (boards, items)
         }
     }

@@ -319,7 +319,7 @@ struct BackupSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Copia backs up once a day to iCloud Drive › Copia Backups, encrypted with your backup password. Locked items are included without Touch ID: each keeps a second copy that only your backup password can open. The newest 7 backups are kept.")
+                Text("Copia backs up once a day to iCloud Drive › Copia Backups, encrypted with your backup password. Locked items are included without Touch ID: each keeps a second copy that only your backup password can open. No new backup is made when nothing has changed. The newest 7 backups are kept.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -414,7 +414,8 @@ struct BackupSettingsView: View {
         }
     }
 
-    /// Runs a backup now; asks for Touch ID first when locked items exist.
+    /// Runs a backup now, unless nothing changed since the last one; asks for
+    /// Touch ID first when locked items still lack an escrow copy.
     private func backUpNow() {
         guard let service, let password = BackupPasswordStore.load() else { return }
         isWorking = true
@@ -429,9 +430,15 @@ struct BackupSettingsView: View {
                     // Prepare escrow copies so the next backups need no Touch ID.
                     if let context { try service.createMissingEscrow(context: context) }
                 }
-                _ = try service.backup(password: password, context: context)
-                lastBackupAt = Date()
-                statusMessage = "Backed up to Copia Backups."
+                let result = try service.backup(password: password, context: context,
+                                                previousFingerprint: Defaults[.lastBackupFingerprint])
+                if result.url == nil {
+                    statusMessage = "Already up to date: nothing changed since the last backup."
+                } else {
+                    lastBackupAt = Date()
+                    Defaults[.lastBackupFingerprint] = result.fingerprint
+                    statusMessage = "Backed up to Copia Backups."
+                }
             } catch {
                 statusMessage = error.localizedDescription
             }

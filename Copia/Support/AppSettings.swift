@@ -92,6 +92,10 @@ extension Defaults.Keys {
     /// When the last successful backup to iCloud Drive finished; `nil` if none has been made.
     static let lastBackupAt = Key<Date?>("lastBackupAt", default: nil)
 
+    /// Fingerprint of the content of the last backup, used to skip a backup when
+    /// nothing changed since; `nil` before the first backup.
+    static let lastBackupFingerprint = Key<String?>("lastBackupFingerprint", default: nil)
+
     // MARK: Privacy
 
     /// Whether to skip content flagged as confidential (passwords).

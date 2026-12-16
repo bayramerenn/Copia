@@ -24,6 +24,7 @@ Copia panoları ve kartları parolayla şifrelenmiş bir dosyaya yazar ve iCloud
 - Ayarlar'daki "Back Up Now" her an yedek alır (gerekirse Touch ID ister).
 - Otomatik yedek arka planda çalışır, paneli kilitlemez; hata olursa yalnızca log yazar, kullanıcıya soru sormaz.
 - Klasörde en yeni 7 yedek kalır.
+- **Değişiklik yoksa yedek alınmaz.** Her yedeğin içerik parmak izi (SHA-256) saklanır; aynıysa dosya yazılmaz. Aksi halde aynı yedekler, farklı eski yedekleri 7'lik sınırın dışına iterdi. Bir kartı yalnızca kullanmak (`lastUsedAt`) değişiklik sayılmaz. Kilitli kartlar ikinci kopyalarıyla karşılaştırılır, Touch ID gerekmez. Klasörde hiç yedek kalmamışsa içerik aynı olsa da yedek alınır.
 
 ## Şifreleme
 

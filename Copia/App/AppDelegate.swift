@@ -181,19 +181,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !isBackingUp, let backupService, autoBackupIsDue(),
               let password = BackupPasswordStore.load() else { return }
         isBackingUp = true
+        let previousFingerprint = Defaults[.lastBackupFingerprint]
         // LAContext is not Sendable, but it is only read by the vault while this
         // single background job runs.
         nonisolated(unsafe) let context = context
         Task.detached(priority: .utility) { [weak self] in
-            var succeeded = false
+            var result: BackupResult?
             do {
-                _ = try backupService.backup(password: password, context: context)
-                succeeded = true
+                result = try backupService.backup(password: password, context: context,
+                                                  previousFingerprint: previousFingerprint)
             } catch {
                 NSLog("Copia: backup failed: \(error)")
             }
             await MainActor.run {
-                if succeeded { Defaults[.lastBackupAt] = Date() }
+                // A skipped backup (nothing changed) keeps the last backup date, so the
+                // next check still runs within the usual interval.
+                if let result, result.url != nil {
+                    Defaults[.lastBackupAt] = Date()
+                    Defaults[.lastBackupFingerprint] = result.fingerprint
+                }
                 self?.isBackingUp = false
             }
         }
