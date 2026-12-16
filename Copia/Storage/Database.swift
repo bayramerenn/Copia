@@ -88,6 +88,22 @@ nonisolated enum AppDatabase {
             }
         }
 
+        // User-given card titles. The FTS table is rebuilt so titles are searchable.
+        migrator.registerMigration("v4-titles") { db in
+            try db.alter(table: "clipItem") { t in
+                t.add(column: "title", .text)
+            }
+            try db.dropFTS5SynchronizationTriggers(forTable: "clipItem_fts")
+            try db.drop(table: "clipItem_fts")
+            try db.create(virtualTable: "clipItem_fts", using: FTS5()) { t in
+                t.synchronize(withTable: "clipItem")
+                t.column("title")
+                t.column("textContent")
+                t.column("previewText")
+                t.column("sourceAppName")
+            }
+        }
+
         return migrator
     }
 }

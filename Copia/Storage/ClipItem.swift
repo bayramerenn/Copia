@@ -42,6 +42,9 @@ nonisolated struct ClipItem: Codable, Sendable, Identifiable, Equatable,
     var lastUsedAt: Date
     /// The category (board) it is assigned to; when `nil`, it appears only in history.
     var boardId: String?
+    /// A user-given title (e.g. "Client A – DB host"), shown in the card header and
+    /// searchable. Not encrypted, even for locked items; `nil` when untitled.
+    var title: String?
     /// Whether the item is locked: its content is encrypted and needs Touch ID to read.
     var isLocked: Bool = false
     /// The encrypted `LockedPayload` (text and preview) of a locked item; `nil` otherwise.

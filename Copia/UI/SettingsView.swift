@@ -125,7 +125,7 @@ struct GeneralSettingsView: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text("Items older than this are deleted automatically. Pinned items are never deleted.")
+                Text("Items older than this are deleted automatically. Pinned items and items on a board are never deleted.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

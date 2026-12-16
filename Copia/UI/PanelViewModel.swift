@@ -68,6 +68,9 @@ final class PanelViewModel {
     /// The search field regains focus on every increment (when the panel opens).
     var focusRequestID = 0
 
+    /// The item whose title is being edited; the rename popover is open while this is non-nil.
+    var renamingItem: ClipItem?
+
     /// The item being edited; the editor is open while this is non-nil.
     var editingItem: ClipItem?
     /// The working text buffer bound to the editor while editing an item.
@@ -232,6 +235,31 @@ final class PanelViewModel {
     func togglePin(_ item: ClipItem) {
         try? repository.setPinned(itemId: item.id, isPinned: !item.isPinned)
         reload()
+        if let index = items.firstIndex(where: { $0.id == item.id }) {
+            selectedIndex = index
+        }
+    }
+
+    /// Opens the rename popover for the given item.
+    /// - Parameter item: The item to rename.
+    func beginRename(_ item: ClipItem) {
+        renamingItem = item
+    }
+
+    /// Opens the rename popover for the currently selected item, if valid.
+    func beginRenameSelected() {
+        guard items.indices.contains(selectedIndex) else { return }
+        beginRename(items[selectedIndex])
+    }
+
+    /// Saves the title of the item being renamed, closes the popover, and reloads
+    /// while keeping the selection on the same item.
+    /// - Parameter title: The new title; blank removes the title.
+    func commitRename(_ title: String) {
+        guard let item = renamingItem else { return }
+        try? repository.setTitle(itemId: item.id, title: title)
+        renamingItem = nil
+        reloadItems()
         if let index = items.firstIndex(where: { $0.id == item.id }) {
             selectedIndex = index
         }

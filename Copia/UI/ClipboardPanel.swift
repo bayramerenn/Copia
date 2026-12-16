@@ -36,6 +36,9 @@ final class ClipboardPanel: NSPanel {
             case 35 where hasCommand:                           // ⌘P: pin/unpin the selected item
                 viewModel.togglePinSelected()
                 return
+            case 15 where hasCommand:                           // ⌘R: rename the selected item
+                viewModel.beginRenameSelected()
+                return
             case 37 where hasCommand:                           // ⌘L: lock/unlock the selected item
                 viewModel.toggleLockSelected()
                 return

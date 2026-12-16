@@ -85,8 +85,8 @@ nonisolated final class ClipRepository: Sendable {
         removeBlobs(of: removed)
     }
 
-    /// Deletes items older than `maxAge` seconds, never touching pinned items,
-    /// and removes their on-disk blob files.
+    /// Deletes items older than `maxAge` seconds, never touching pinned items or
+    /// items on a board, and removes their on-disk blob files.
     /// - Parameter maxAge: The maximum age in seconds; `nil` means no pruning.
     /// - Throws: A database error if the delete fails.
     func prune(olderThan maxAge: TimeInterval?) throws {
@@ -95,6 +95,7 @@ nonisolated final class ClipRepository: Sendable {
         let removed: [ClipItem] = try queue.write { db in
             let request = ClipItem
                 .filter(Column("isPinned") == false)
+                .filter(Column("boardId") == nil)
                 .filter(Column("createdAt") < cutoff)
             let toRemove = try request.fetchAll(db)
             _ = try request.deleteAll(db)
@@ -246,6 +247,20 @@ nonisolated final class ClipRepository: Sendable {
         }
     }
 
+    /// Sets or clears an item's user-given title.
+    /// - Parameters:
+    ///   - itemId: The identifier of the item to rename.
+    ///   - title: The new title; blank or `nil` removes the title.
+    /// - Throws: A database error if the write fails.
+    func setTitle(itemId: String, title: String?) throws {
+        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = (trimmed?.isEmpty ?? true) ? nil : trimmed
+        try queue.write { db in
+            try db.execute(sql: "UPDATE clipItem SET title = ? WHERE id = ?",
+                           arguments: [value, itemId])
+        }
+    }
+
     /// Assigns an item to a category (pass `nil` to clear the assignment).
     /// - Parameters:
     ///   - itemId: The identifier of the item to assign.
@@ -294,7 +309,7 @@ nonisolated final class ClipRepository: Sendable {
     }
 
     /// Performs a full-text search via FTS5 (prefix matching: "keyc" → "Keycloak").
-    /// Searches across content, preview and source application name. When the
+    /// Searches across title, content, preview and source application name. When the
     /// query has no word characters FTS5 can index (e.g. "://"), it falls back
     /// to a literal substring match over the same columns.
     /// - Parameters:
@@ -329,11 +344,12 @@ nonisolated final class ClipRepository: Sendable {
             let needle = "%" + Self.escapeLike(query) + "%"
             sql = "SELECT clipItem.* FROM clipItem"
             conditions.append("""
-                (clipItem.textContent LIKE ? ESCAPE '\\' \
+                (clipItem.title LIKE ? ESCAPE '\\' \
+                OR clipItem.textContent LIKE ? ESCAPE '\\' \
                 OR clipItem.previewText LIKE ? ESCAPE '\\' \
                 OR clipItem.sourceAppName LIKE ? ESCAPE '\\')
                 """)
-            arguments = [needle, needle, needle]
+            arguments = [needle, needle, needle, needle]
         }
         if let boardId {
             conditions.append("clipItem.boardId = ?")

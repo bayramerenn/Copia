@@ -146,6 +146,44 @@ struct BoardFormPopover: View {
     }
 }
 
+/// The popover for giving a card a title (e.g. "Client A – DB host").
+/// Submitting a blank title removes it.
+struct CardTitlePopover: View {
+    /// Called with the entered title on submit.
+    let onSubmit: (String) -> Void
+
+    /// The title being typed by the user.
+    @State private var title: String
+
+    /// Creates the popover, pre-filled with the card's current title.
+    /// - Parameters:
+    ///   - initialTitle: The current title, or an empty string when untitled.
+    ///   - onSubmit: Called with the entered title on submit.
+    init(initialTitle: String, onSubmit: @escaping (String) -> Void) {
+        self.onSubmit = onSubmit
+        _title = State(initialValue: initialTitle)
+    }
+
+    /// Builds the form with a title field and a save button.
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Card Title")
+                .font(.headline)
+            TextField("e.g. Client A – DB host", text: $title)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 240)
+                .onSubmit { onSubmit(title) }
+            Text("Titles are searchable and are not encrypted, even on locked cards.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: 240, alignment: .leading)
+            Button("Save") { onSubmit(title) }
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(16)
+    }
+}
+
 /// Adds hex-string initialization to SwiftUI's Color.
 extension Color {
     /// Creates a color from a hex string like "E14C4C".

@@ -100,7 +100,7 @@ struct ClipCardView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(categoryTitle)
+                Text(item.title ?? categoryTitle)
                     .font(.system(size: 15, weight: .bold))
                     .lineLimit(1)
                 Text(item.createdAt.relativeDescription)
@@ -312,7 +312,8 @@ struct ClipCardView: View {
 
     // MARK: Category logic
 
-    /// The category name shown in the header; for a single file, the file name itself.
+    /// The category name shown in the header when the item has no title; for a
+    /// single file, the file name itself.
     private var categoryTitle: String {
         switch item.kind {
         case .text: "Text"

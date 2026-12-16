@@ -298,7 +298,19 @@ struct PanelView: View {
                                     model.selectedIndex = index
                                     model.pasteSelected()
                                 }
+                                .popover(isPresented: Binding(
+                                    get: { model.renamingItem?.id == item.id },
+                                    set: { if !$0 { model.renamingItem = nil } }
+                                ), arrowEdge: .top) {
+                                    CardTitlePopover(initialTitle: item.title ?? "") { title in
+                                        model.commitRename(title)
+                                    }
+                                }
                                 .contextMenu {
+                                    Button("Rename…") {
+                                        model.beginRename(item)
+                                    }
+                                    .keyboardShortcut("r")
                                     Button(item.isPinned ? "Unpin" : "Pin") {
                                         model.togglePin(item)
                                     }
@@ -325,6 +337,10 @@ struct PanelView: View {
                     .frame(maxHeight: .infinity)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onChange(of: model.renamingItem?.id) { _, id in
+                    // The panel's keyboard shortcuts are disabled while the rename popover is open.
+                    model.isModalOpen = (id != nil)
+                }
                 .onChange(of: model.selectedIndex) { _, newIndex in
                     guard model.items.indices.contains(newIndex) else { return }
                     withAnimation(.easeOut(duration: 0.15)) {
