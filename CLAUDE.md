@@ -28,6 +28,7 @@ Data flow:
 3. **ClipRepository / AppDatabase** (`Copia/Storage/`) — GRDB `DatabaseQueue` + FTS5, stored at `~/Library/Application Support/Copia/paste.sqlite`. Schema changes are added as new migrations to `AppDatabase.migrator`; duplicates are deduplicated via `contentHash`.
 4. **PanelController** (`Copia/UI/ClipboardPanel.swift`) — hosts the SwiftUI `PanelView` inside an `NSPanel` with the `.nonactivatingPanel` style. The panel never steals focus; the foreground app at open time (`previousApp`) is stored so that **Paster** can restore focus to it and synthesize Cmd+V (CGEvent) when pasting. Without Accessibility permission, an item is only copied to the clipboard.
 5. **HotkeyManager** (`Copia/Support/`) — binds the global shortcut to the panel using KeyboardShortcuts; the shortcut is configurable in Settings.
+6. **SecureVault / SecuritySession** (`Copia/Security/`) — locked items are encrypted (ECDH P-256 + AES-GCM) with a public key, so locking never prompts; the private key lives in the Secure Enclave behind `.userPresence`, so decrypting needs Touch ID. `SecuritySession` holds the authenticated `LAContext` for a configurable window and relocks on screen lock/sleep. A locked item's plaintext columns are cleared (so it drops out of FTS) and its blob is replaced by a `.sealed` file.
 
 Most types are `@MainActor`; storage types such as `ClipRepository`, `BlobStore`, and `PasteboardReader` are `nonisolated`/`Sendable`.
 

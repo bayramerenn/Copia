@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import KeyboardShortcuts
 import SwiftUI
 
@@ -34,6 +35,9 @@ final class ClipboardPanel: NSPanel {
                 return
             case 35 where hasCommand:                           // ⌘P: pin/unpin the selected item
                 viewModel.togglePinSelected()
+                return
+            case 37 where hasCommand:                           // ⌘L: lock/unlock the selected item
+                viewModel.toggleLockSelected()
                 return
             case 36, 76: viewModel.pasteSelected(); return      // Return / Enter
             case 53:                                            // Esc: clear search/filters; close if already empty
@@ -94,12 +98,13 @@ final class PanelController {
     /// Creates the panel, configures its window chrome, and wires up paste/close callbacks.
     /// - Parameters:
     ///   - repository: Data source used to build the panel's view model.
+    ///   - vault: The vault used to lock and reveal items.
     ///   - paster: Service used to paste a chosen item into the target app.
     ///   - monitor: Clipboard monitor polled before showing the panel.
-    init(repository: ClipRepository, paster: Paster, monitor: ClipboardMonitor) {
+    init(repository: ClipRepository, vault: SecureVault, paster: Paster, monitor: ClipboardMonitor) {
         self.paster = paster
         self.monitor = monitor
-        self.viewModel = PanelViewModel(repository: repository)
+        self.viewModel = PanelViewModel(repository: repository, vault: vault)
 
         panel = ClipboardPanel(
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 260),
@@ -128,16 +133,30 @@ final class PanelController {
         panel.contentView = hosting
         panel.viewModel = viewModel
 
-        viewModel.onPaste = { [weak self] item in
+        viewModel.onPaste = { [weak self] item, revealed in
             guard let self else { return }
             let target = previousApp
             hide()
-            paster.paste(item, into: target)
+            paster.paste(item, into: target, revealed: revealed)
         }
-        viewModel.onCopy = { [weak self] item in
-            self?.paster.copy(item)
+        viewModel.onCopy = { [weak self] item, revealed in
+            self?.paster.copy(item, revealed: revealed)
         }
         viewModel.onClose = { [weak self] in self?.hide() }
+        viewModel.onRefocus = { [weak self] in
+            // The Touch ID prompt takes key status; give it back to a visible panel.
+            guard let self, panel.isVisible else { return }
+            panel.makeKeyAndOrderFront(nil)
+        }
+
+        // With "Require Touch ID to open" on, close the panel when the session locks.
+        NotificationCenter.default.addObserver(
+            forName: .securitySessionLocked, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                if Defaults[.requireAuthToOpen] { self?.hide() }
+            }
+        }
 
         // Refresh the open panel when the history changes externally (pruning/clearing).
         NotificationCenter.default.addObserver(
@@ -178,9 +197,25 @@ final class PanelController {
         viewModel.copySelected()
     }
 
-    /// Records the frontmost app, refreshes content, positions the panel, and shows it as key.
+    /// Shows the panel, asking for Touch ID first when "Require Touch ID to open"
+    /// is on and the security session is locked.
     private func show() {
-        previousApp = NSWorkspace.shared.frontmostApplication
+        guard Defaults[.requireAuthToOpen], !SecuritySession.shared.isUnlocked else {
+            present(previousApp: NSWorkspace.shared.frontmostApplication)
+            return
+        }
+        // Record the target app before the prompt can change the frontmost app.
+        let target = NSWorkspace.shared.frontmostApplication
+        Task {
+            guard await SecuritySession.shared.unlock(reason: "open your clipboard history") else { return }
+            present(previousApp: target)
+        }
+    }
+
+    /// Records the target app, refreshes content, positions the panel, and shows it as key.
+    /// - Parameter previousApp: The app that receives focus and pastes when the panel closes.
+    private func present(previousApp: NSRunningApplication?) {
+        self.previousApp = previousApp
         // Grab any fresh copy that slipped between polling intervals first.
         monitor.checkNow()
         viewModel.resetForShow()
@@ -195,7 +230,9 @@ final class PanelController {
             matching: [.leftMouseDown, .rightMouseDown]
         ) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.viewModel.editingItem == nil else { return }
+                // Clicks on the Touch ID / password prompt must not close the panel.
+                guard let self, self.viewModel.editingItem == nil,
+                      !SecuritySession.shared.isAuthenticating else { return }
                 self.hide()
             }
         }

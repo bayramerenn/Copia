@@ -24,7 +24,13 @@ nonisolated enum AppDatabase {
     /// - Throws: An error if the queue cannot be opened or migrations fail.
     static func makeQueue() throws -> DatabaseQueue {
         let url = try supportDirectory().appendingPathComponent("paste.sqlite")
-        let queue = try DatabaseQueue(path: url.path)
+        var config = Configuration()
+        config.prepareDatabase { db in
+            // Overwrite deleted content with zeros, so a locked item's former
+            // plaintext does not linger in the file's free pages.
+            try db.execute(sql: "PRAGMA secure_delete = ON")
+        }
+        let queue = try DatabaseQueue(path: url.path, configuration: config)
         try migrator.migrate(queue)
         return queue
     }
@@ -66,6 +72,19 @@ nonisolated enum AppDatabase {
             }
             try db.alter(table: "clipItem") { t in
                 t.add(column: "boardId", .text).indexed()
+            }
+        }
+
+        // Locked (encrypted) items and secure boards. A locked item keeps its
+        // content only in `secret` (and an encrypted blob file); `textContent`
+        // and `previewText` are cleared, which also removes it from the FTS index.
+        migrator.registerMigration("v3-secure") { db in
+            try db.alter(table: "clipItem") { t in
+                t.add(column: "isLocked", .boolean).notNull().defaults(to: false)
+                t.add(column: "secret", .blob)
+            }
+            try db.alter(table: "board") { t in
+                t.add(column: "isSecure", .boolean).notNull().defaults(to: false)
             }
         }
 

@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import Defaults
 import KeyboardShortcuts
 import SwiftUI
@@ -10,6 +11,8 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
     case general
     /// The privacy settings pane.
     case privacy
+    /// The security (Touch ID and locked items) settings pane.
+    case security
     /// The keyboard shortcuts pane.
     case shortcuts
 
@@ -21,6 +24,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "General"
         case .privacy: return "Privacy"
+        case .security: return "Security"
         case .shortcuts: return "Shortcuts"
         }
     }
@@ -30,6 +34,7 @@ private enum SettingsSection: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "gearshape"
         case .privacy: return "hand.raised.fill"
+        case .security: return "lock.shield"
         case .shortcuts: return "keyboard"
         }
     }
@@ -52,6 +57,7 @@ struct SettingsView: View {
             switch selection {
             case .general: GeneralSettingsView()
             case .privacy: PrivacySettingsView()
+            case .security: SecuritySettingsView()
             case .shortcuts: ShortcutsSettingsView()
             }
         }
@@ -157,6 +163,76 @@ struct GeneralSettingsView: View {
     private func eraseHistory(includingPinned: Bool) {
         try? AppEnvironment.shared.repository?.deleteAll(includingPinned: includingPinned)
         AppEnvironment.shared.notifyHistoryChanged()
+    }
+}
+
+// MARK: - Security
+
+/// Security pane: Touch ID app lock, unlock duration, and locked-item behavior.
+struct SecuritySettingsView: View {
+    /// Whether opening the panel requires Touch ID.
+    @Default(.requireAuthToOpen) private var requireAuthToOpen
+    /// How long one authentication keeps the session unlocked.
+    @Default(.unlockDuration) private var unlockDuration
+    /// Whether the pasteboard is cleared after a locked item is pasted.
+    @Default(.clearLockedPaste) private var clearLockedPaste
+
+    /// A binding for the app-lock toggle. Turning it on is free; turning it off
+    /// needs Touch ID, so someone at an unlocked Mac cannot simply disable it.
+    private var requireAuthBinding: Binding<Bool> {
+        Binding(
+            get: { requireAuthToOpen },
+            set: { newValue in
+                guard !newValue else {
+                    requireAuthToOpen = true
+                    return
+                }
+                Task {
+                    if await SecuritySession.shared.unlock(reason: "turn off the Touch ID lock") {
+                        requireAuthToOpen = false
+                    }
+                }
+            }
+        )
+    }
+
+    /// Renders the security form.
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Require Touch ID to open Copia", isOn: requireAuthBinding)
+                    .disabled(!SecuritySession.shared.canAuthenticate)
+                Picker("Stay unlocked for", selection: $unlockDuration) {
+                    Text("1 minute").tag(UnlockDuration.oneMinute)
+                    Text("5 minutes").tag(UnlockDuration.fiveMinutes)
+                    Text("15 minutes").tag(UnlockDuration.fifteenMinutes)
+                }
+            } footer: {
+                Text("After you unlock with Touch ID or your password, Copia stays unlocked for this long. It locks right away when the screen locks or the Mac sleeps.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Toggle("Clear the clipboard 60 seconds after pasting a locked item",
+                       isOn: $clearLockedPaste)
+            } header: {
+                Text("Locked Items")
+            } footer: {
+                Text(lockedItemsFooter)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// Explains how locked items are protected on this Mac.
+    private var lockedItemsFooter: String {
+        let storage = SecureEnclave.isAvailable
+            ? "The key lives in this Mac's Secure Enclave and only works on this Mac, so locked items cannot be moved to another Mac or restored from a backup on a different machine."
+            : "This Mac has no Secure Enclave, so the key is kept in your login keychain."
+        return "Lock an item with ⌘L or its menu, or drop it on a secure board. Locked items are encrypted on disk, left out of search, and need Touch ID to reveal or paste. " + storage
     }
 }
 

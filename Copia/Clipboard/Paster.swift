@@ -12,6 +12,11 @@ final class Paster {
     /// Repository used to update an item's last-used timestamp when pasted.
     private let repository: ClipRepository
 
+    /// Pasteboard type that tells other clipboard managers not to record the content.
+    private static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+    /// How long a locked item stays on the pasteboard before it is cleared.
+    private static let lockedClearDelay: TimeInterval = 60
+
     /// Creates a paster wired to the given monitor and repository.
     /// - Parameters:
     ///   - monitor: Clipboard monitor to inform of self-writes.
@@ -27,12 +32,17 @@ final class Paster {
     /// - Parameters:
     ///   - item: The clip to paste.
     ///   - targetApp: The application that should receive the paste.
-    func paste(_ item: ClipItem, into targetApp: NSRunningApplication?) {
-        writeToPasteboard(item)
+    ///   - revealed: The decrypted content when `item` is locked; `nil` otherwise.
+    func paste(_ item: ClipItem, into targetApp: NSRunningApplication?,
+               revealed: RevealedClip? = nil) {
+        writeToPasteboard(item, revealed: revealed)
         try? repository.touch(id: item.id)
 
         // With the "To clipboard" target, the item is only copied to the pasteboard; no Cmd+V is synthesized.
-        guard Defaults[.pasteTarget] == .activeApp else {
+        // The same applies when Finder is the target: Finder turns a paste into a
+        // "Pasted …" file in the open folder, which is never what the user meant.
+        guard Defaults[.pasteTarget] == .activeApp,
+              targetApp?.bundleIdentifier != "com.apple.finder" else {
             playPasteSound()
             return
         }
@@ -60,15 +70,25 @@ final class Paster {
     }
 
     /// Copies the item to the pasteboard without pasting it and records its usage.
-    /// - Parameter item: The clip to copy to the pasteboard.
-    func copy(_ item: ClipItem) {
-        writeToPasteboard(item)
+    /// - Parameters:
+    ///   - item: The clip to copy to the pasteboard.
+    ///   - revealed: The decrypted content when `item` is locked; `nil` otherwise.
+    func copy(_ item: ClipItem, revealed: RevealedClip? = nil) {
+        writeToPasteboard(item, revealed: revealed)
         try? repository.touch(id: item.id)
     }
 
     /// Clears the pasteboard and writes the item's content according to its kind, then marks the write as self-originated.
-    /// - Parameter item: The clip whose content is written to the pasteboard.
-    private func writeToPasteboard(_ item: ClipItem) {
+    ///
+    /// Locked items are written from their decrypted content, marked as concealed so
+    /// other clipboard managers skip them, and (if enabled) cleared again shortly after.
+    /// A locked item without decrypted content is never written.
+    /// - Parameters:
+    ///   - item: The clip whose content is written to the pasteboard.
+    ///   - revealed: The decrypted content when `item` is locked; `nil` otherwise.
+    private func writeToPasteboard(_ item: ClipItem, revealed: RevealedClip?) {
+        if item.isLocked && revealed == nil { return }
+        let item = revealed?.item ?? item
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
 
@@ -81,19 +101,15 @@ final class Paster {
             pasteboard.setString(item.textContent ?? "", forType: .string)
 
         case .rich:
-            if !plainTextOnly,
-               let path = item.blobPath,
-               let url = BlobStore.absoluteURL(for: path),
-               let data = try? Data(contentsOf: url) {
-                let type: NSPasteboard.PasteboardType = path.hasSuffix(".rtf") ? .rtf : .html
+            if !plainTextOnly, let data = blobData(of: item, revealed: revealed) {
+                let ext = revealed?.blobExtension ?? item.blobPath.map { ($0 as NSString).pathExtension }
+                let type: NSPasteboard.PasteboardType = ext == "rtf" ? .rtf : .html
                 pasteboard.setData(data, forType: type)
             }
             pasteboard.setString(item.textContent ?? "", forType: .string)
 
         case .image:
-            if let path = item.blobPath,
-               let url = BlobStore.absoluteURL(for: path),
-               let data = try? Data(contentsOf: url) {
+            if let data = blobData(of: item, revealed: revealed) {
                 pasteboard.setData(data, forType: .png)
             }
 
@@ -104,7 +120,36 @@ final class Paster {
             pasteboard.writeObjects(urls as [NSURL])
         }
 
+        if revealed != nil {
+            pasteboard.setData(Data(), forType: Self.concealedType)
+        }
         monitor.markOwnChange()
+        if revealed != nil && Defaults[.clearLockedPaste] {
+            scheduleClear(ifStill: pasteboard.changeCount)
+        }
+    }
+
+    /// Returns the item's blob bytes: the decrypted data for a revealed locked item,
+    /// otherwise the contents of its blob file.
+    /// - Parameters:
+    ///   - item: The clip whose blob is read.
+    ///   - revealed: The decrypted content when the item is locked.
+    /// - Returns: The blob bytes, or `nil` if the item has none.
+    private func blobData(of item: ClipItem, revealed: RevealedClip?) -> Data? {
+        if let revealed { return revealed.blobData }
+        guard let path = item.blobPath, let url = BlobStore.absoluteURL(for: path) else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
+    /// Clears the pasteboard after a delay, unless something else was copied meanwhile.
+    /// - Parameter changeCount: The pasteboard change count right after the locked item was written.
+    private func scheduleClear(ifStill changeCount: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.lockedClearDelay) { [weak self] in
+            let pasteboard = NSPasteboard.general
+            guard pasteboard.changeCount == changeCount else { return }
+            pasteboard.clearContents()
+            self?.monitor.markOwnChange()
+        }
     }
 
     /// Synthesizes a Cmd+V key press using CGEvent.

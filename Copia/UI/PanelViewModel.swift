@@ -7,6 +7,16 @@ import Observation
 final class PanelViewModel {
     /// The data source used to fetch, search, and mutate clips and boards.
     private let repository: ClipRepository
+    /// Encrypts and decrypts locked items.
+    private let vault: SecureVault
+    /// The Touch ID session that gates access to locked items.
+    let session = SecuritySession.shared
+
+    /// Decrypted content of locked items, keyed by item id. Filled only while the
+    /// session is unlocked and emptied as soon as it locks; never written to disk.
+    private(set) var revealed: [String: RevealedClip] = [:]
+    /// Observer token for the session-locked notification.
+    @ObservationIgnored private var lockObserver: NSObjectProtocol?
 
     /// The clips currently displayed in the panel, in presentation order.
     var items: [ClipItem] = []
@@ -67,17 +77,29 @@ final class PanelViewModel {
     /// keyboard capture (arrows, Return, ⌘⌫...) is disabled so keys reach the form.
     var isModalOpen = false
 
-    /// Called when Return is pressed or a card is clicked.
-    var onPaste: ((ClipItem) -> Void)?
-    /// Called to copy the selected item to the pasteboard without pasting it.
-    var onCopy: ((ClipItem) -> Void)?
+    /// Called when Return is pressed or a card is clicked, with the decrypted
+    /// content when the item is locked.
+    var onPaste: ((ClipItem, RevealedClip?) -> Void)?
+    /// Called to copy the selected item to the pasteboard without pasting it, with
+    /// the decrypted content when the item is locked.
+    var onCopy: ((ClipItem, RevealedClip?) -> Void)?
     /// Called when Esc is pressed.
     var onClose: (() -> Void)?
+    /// Called after a Touch ID prompt closes so the panel can take keyboard focus back.
+    var onRefocus: (() -> Void)?
 
-    /// Creates the view model backed by the given repository.
-    /// - Parameter repository: The store used for all clip and board operations.
-    init(repository: ClipRepository) {
+    /// Creates the view model backed by the given repository and vault.
+    /// - Parameters:
+    ///   - repository: The store used for all clip and board operations.
+    ///   - vault: The vault used to lock and reveal items.
+    init(repository: ClipRepository, vault: SecureVault) {
         self.repository = repository
+        self.vault = vault
+        lockObserver = NotificationCenter.default.addObserver(
+            forName: .securitySessionLocked, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.revealed = [:] }
+        }
     }
 
     /// Reloads boards, available filter values, and the displayed items from the
@@ -116,6 +138,7 @@ final class PanelViewModel {
                                             boardIds: boardIds)) ?? []
         }
         selectedIndex = 0
+        revealVisibleLockedItems()
     }
 
     // MARK: Boards
@@ -124,21 +147,27 @@ final class PanelViewModel {
     /// - Parameters:
     ///   - name: The board's display name.
     ///   - colorHex: The board's color as a hex string.
-    func createBoard(name: String, colorHex: String) {
+    ///   - isSecure: Whether items dropped on the board are locked automatically.
+    func createBoard(name: String, colorHex: String, isSecure: Bool) {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        _ = try? repository.createBoard(name: name, colorHex: colorHex)
+        _ = try? repository.createBoard(name: name, colorHex: colorHex, isSecure: isSecure)
         reload()
     }
 
-    /// Updates the given board's name and color, then reloads.
-    /// No-op if the trimmed name is empty.
+    /// Updates the given board's name, color and secure flag, then reloads.
+    /// Making a board secure locks the items already on it. No-op if the trimmed
+    /// name is empty.
     /// - Parameters:
     ///   - board: The board to update.
     ///   - name: The new display name.
     ///   - colorHex: The new color as a hex string.
-    func updateBoard(_ board: Board, name: String, colorHex: String) {
+    ///   - isSecure: Whether items dropped on the board are locked automatically.
+    func updateBoard(_ board: Board, name: String, colorHex: String, isSecure: Bool) {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        try? repository.updateBoard(id: board.id, name: name, colorHex: colorHex)
+        try? repository.updateBoard(id: board.id, name: name, colorHex: colorHex, isSecure: isSecure)
+        if isSecure && !board.isSecure {
+            logFailure("lock board items") { try repository.lockAll(inBoard: board.id, vault: vault) }
+        }
         reload()
     }
 
@@ -153,11 +182,15 @@ final class PanelViewModel {
 
     /// Used by drag and drop to assign the item to a board.
     /// Assigns an item to a board (or removes it from any board when nil).
+    /// Items dropped on a secure board are locked.
     /// - Parameters:
     ///   - itemId: The identifier of the item to assign.
     ///   - boardId: The target board's identifier, or nil to unassign.
     func assign(itemId: String, toBoard boardId: String?) {
         try? repository.assign(itemId: itemId, toBoard: boardId)
+        if let boardId, boards.first(where: { $0.id == boardId })?.isSecure == true {
+            logFailure("lock item") { try repository.lock(itemId: itemId, vault: vault) }
+        }
         reload()
     }
 
@@ -231,6 +264,7 @@ final class PanelViewModel {
 
     /// Opens the editor for text-based items.
     func beginEdit(_ item: ClipItem) {
+        guard !item.isLocked else { return }
         guard item.kind == .text || item.kind == .rich || item.kind == .url else { return }
         editingText = item.textContent ?? ""
         editingItem = item
@@ -276,14 +310,115 @@ final class PanelViewModel {
     }
 
     /// Triggers the paste callback for the currently selected item, if valid.
+    /// A hidden locked item is revealed with Touch ID instead of being pasted.
     func pasteSelected() {
         guard items.indices.contains(selectedIndex) else { return }
-        onPaste?(items[selectedIndex])
+        let item = items[selectedIndex]
+        withRevealed(item, reason: "show a locked item") { [weak self] revealed in
+            self?.onPaste?(item, revealed)
+        }
     }
 
     /// Copies the currently selected item to the pasteboard without pasting it.
+    /// A hidden locked item is revealed with Touch ID instead of being copied.
     func copySelected() {
         guard items.indices.contains(selectedIndex) else { return }
-        onCopy?(items[selectedIndex])
+        let item = items[selectedIndex]
+        withRevealed(item, reason: "show a locked item") { [weak self] revealed in
+            self?.onCopy?(item, revealed)
+        }
+    }
+
+    // MARK: Locking
+
+    /// Unlocks the security session with Touch ID and reveals the locked items in view.
+    func unlockSession() {
+        Task { await authenticate(reason: "show your locked items") }
+    }
+
+    /// Locks the security session immediately, hiding all revealed items.
+    func lockSession() {
+        session.lock()
+    }
+
+    /// Locks an unlocked item, or removes the lock from a locked one (which needs
+    /// Touch ID), then reloads.
+    /// - Parameter item: The item whose lock state is toggled.
+    func toggleLock(_ item: ClipItem) {
+        if !item.isLocked {
+            logFailure("lock item") { try repository.lock(itemId: item.id, vault: vault) }
+            reload()
+            return
+        }
+        Task {
+            guard await authenticate(reason: "remove the lock from an item"),
+                  let context = session.context else { return }
+            logFailure("remove lock") {
+                try repository.removeLock(itemId: item.id, vault: vault, context: context)
+            }
+            reload()
+        }
+    }
+
+    /// Toggles the lock of the currently selected item, if valid.
+    func toggleLockSelected() {
+        guard items.indices.contains(selectedIndex) else { return }
+        toggleLock(items[selectedIndex])
+    }
+
+    /// Runs `action` with the item's decrypted content: immediately for unlocked
+    /// items (with `nil`) and for locked items that are already revealed.
+    ///
+    /// A hidden locked item is only revealed (after Touch ID), and `action` does
+    /// not run: the user first sees what they are about to paste, and pastes it
+    /// with a second click or Return. Pasting right after the prompt would send
+    /// content the user has not seen into whatever app is in front.
+    /// - Parameters:
+    ///   - item: The item about to be used.
+    ///   - reason: Completes the prompt's sentence "Copia is trying to …".
+    ///   - action: Receives the decrypted content, or `nil` for unlocked items.
+    private func withRevealed(_ item: ClipItem, reason: String,
+                              action: @escaping (RevealedClip?) -> Void) {
+        guard item.isLocked else { return action(nil) }
+        if let cached = revealed[item.id] { return action(cached) }
+        Task { await authenticate(reason: reason) }
+    }
+
+    /// Prompts for Touch ID if needed, then reveals the locked items in view and
+    /// hands keyboard focus back to the panel.
+    /// - Parameter reason: Completes the prompt's sentence "Copia is trying to …".
+    /// - Returns: `true` if the session is unlocked.
+    @discardableResult
+    private func authenticate(reason: String) async -> Bool {
+        let wasUnlocked = session.isUnlocked
+        let ok = await session.unlock(reason: reason)
+        if !wasUnlocked { onRefocus?() }
+        if ok { revealVisibleLockedItems() }
+        return ok
+    }
+
+    /// Decrypts the locked items in the current list that are not revealed yet.
+    /// Does nothing while the session is locked.
+    private func revealVisibleLockedItems() {
+        guard session.isUnlocked, let context = session.context else { return }
+        for item in items where item.isLocked && revealed[item.id] == nil {
+            do {
+                revealed[item.id] = try repository.reveal(item, vault: vault, context: context)
+            } catch {
+                NSLog("Copia: failed to reveal locked item: \(error)")
+            }
+        }
+    }
+
+    /// Runs a throwing operation and logs its error instead of propagating it.
+    /// - Parameters:
+    ///   - action: A short description used in the log message.
+    ///   - body: The operation to run.
+    private func logFailure(_ action: String, _ body: () throws -> Void) {
+        do {
+            try body()
+        } catch {
+            NSLog("Copia: failed to \(action): \(error)")
+        }
     }
 }

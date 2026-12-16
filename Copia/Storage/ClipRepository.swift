@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import GRDB
+import LocalAuthentication
 
 /// Access layer for `ClipItem` records: deduplicating inserts and fetching recent items.
 nonisolated final class ClipRepository: Sendable {
@@ -197,25 +198,27 @@ nonisolated final class ClipRepository: Sendable {
     /// - Parameters:
     ///   - name: The display name of the board.
     ///   - colorHex: The board's color as a hex string (without a leading "#").
+    ///   - isSecure: Whether items dropped on the board are locked automatically.
     /// - Returns: The newly created board.
     /// - Throws: A database error if the write fails.
-    func createBoard(name: String, colorHex: String) throws -> Board {
+    func createBoard(name: String, colorHex: String, isSecure: Bool = false) throws -> Board {
         let board = Board(id: UUID().uuidString, name: name,
-                          colorHex: colorHex, createdAt: Date())
+                          colorHex: colorHex, createdAt: Date(), isSecure: isSecure)
         try queue.write { db in try board.insert(db) }
         return board
     }
 
-    /// Updates an existing board's name and color.
+    /// Updates an existing board's name, color and secure flag.
     /// - Parameters:
     ///   - id: The identifier of the board to update.
     ///   - name: The new display name of the board.
     ///   - colorHex: The new color as a hex string (without a leading "#").
+    ///   - isSecure: Whether items dropped on the board are locked automatically.
     /// - Throws: A database error if the write fails.
-    func updateBoard(id: String, name: String, colorHex: String) throws {
+    func updateBoard(id: String, name: String, colorHex: String, isSecure: Bool) throws {
         try queue.write { db in
-            try db.execute(sql: "UPDATE board SET name = ?, colorHex = ? WHERE id = ?",
-                           arguments: [name, colorHex, id])
+            try db.execute(sql: "UPDATE board SET name = ?, colorHex = ?, isSecure = ? WHERE id = ?",
+                           arguments: [name, colorHex, isSecure, id])
         }
     }
 
@@ -271,7 +274,8 @@ nonisolated final class ClipRepository: Sendable {
 
         var stalePath: String?
         try queue.write { db in
-            guard var item = try ClipItem.fetchOne(db, key: itemId) else { return }
+            // Locked items are never edited in place; their content is encrypted.
+            guard var item = try ClipItem.fetchOne(db, key: itemId), !item.isLocked else { return }
             stalePath = item.blobPath
             item.textContent = newText
             item.previewText = String(newText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
@@ -367,5 +371,157 @@ nonisolated final class ClipRepository: Sendable {
         text.replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "%", with: "\\%")
             .replacingOccurrences(of: "_", with: "\\_")
+    }
+}
+
+// MARK: - Locked items
+
+/// The plaintext fields of a locked item, encrypted together into `ClipItem.secret`.
+nonisolated struct LockedPayload: Codable, Sendable {
+    /// The item's original text content.
+    var textContent: String?
+    /// The item's original preview text.
+    var previewText: String?
+    /// The original file extension of the item's blob (e.g. "rtf", "png"), if it had one.
+    var blobExtension: String?
+}
+
+/// A locked item's decrypted content, kept in memory only while the security
+/// session is unlocked and never written to disk.
+nonisolated struct RevealedClip: Sendable {
+    /// A copy of the item with `textContent` and `previewText` restored.
+    let item: ClipItem
+    /// The decrypted blob bytes (image, RTF/HTML), if the item has a blob.
+    let blobData: Data?
+    /// The original extension of the blob, used to pick the pasteboard type.
+    let blobExtension: String?
+}
+
+extension ClipRepository {
+    /// Locks an item: encrypts its text, preview and blob with the vault's public
+    /// key (no prompt needed), clears the plaintext columns (which also removes the
+    /// item from the search index) and deletes the plaintext blob file.
+    /// Does nothing if the item is missing or already locked.
+    /// - Parameters:
+    ///   - itemId: The identifier of the item to lock.
+    ///   - vault: The vault used for encryption.
+    /// - Throws: A vault or database error if the item cannot be locked; the item is
+    ///   left unchanged in that case.
+    func lock(itemId: String, vault: SecureVault) throws {
+        guard let item = try queue.read({ try ClipItem.fetchOne($0, key: itemId) }),
+              !item.isLocked else { return }
+
+        let blobURL = item.blobPath.flatMap(BlobStore.absoluteURL(for:))
+        let payload = LockedPayload(textContent: item.textContent,
+                                    previewText: item.previewText,
+                                    blobExtension: blobURL?.pathExtension)
+        let secret = try vault.seal(JSONEncoder().encode(payload))
+        var sealedBlobPath: String?
+        if let blobURL, let data = try? Data(contentsOf: blobURL) {
+            sealedBlobPath = try BlobStore().save(vault.seal(data), fileExtension: "sealed")
+        }
+
+        do {
+            try queue.write { db in
+                guard var current = try ClipItem.fetchOne(db, key: itemId) else { return }
+                current.isLocked = true
+                current.secret = secret
+                current.textContent = nil
+                current.previewText = nil
+                current.blobPath = sealedBlobPath
+                // The plaintext hash would let short secrets be brute-forced; use a random one.
+                current.contentHash = "locked:" + UUID().uuidString
+                try current.update(db)
+            }
+        } catch {
+            if let sealedBlobPath { removeBlobFile(at: sealedBlobPath) }
+            throw error
+        }
+        if let path = item.blobPath { removeBlobFile(at: path) }
+    }
+
+    /// Locks every unlocked item assigned to the given board.
+    /// - Parameters:
+    ///   - boardId: The board whose items are locked.
+    ///   - vault: The vault used for encryption.
+    /// - Throws: The first error raised while locking an item.
+    func lockAll(inBoard boardId: String, vault: SecureVault) throws {
+        let ids = try queue.read { db in
+            try String.fetchAll(db, sql: "SELECT id FROM clipItem WHERE boardId = ? AND isLocked = 0",
+                                arguments: [boardId])
+        }
+        for id in ids {
+            try lock(itemId: id, vault: vault)
+        }
+    }
+
+    /// Decrypts a locked item's content in memory.
+    /// - Parameters:
+    ///   - item: The locked item to decrypt.
+    ///   - vault: The vault used for decryption.
+    ///   - context: An authenticated `LAContext` from `SecuritySession`.
+    /// - Returns: The decrypted content.
+    /// - Throws: A vault error if decryption fails.
+    func reveal(_ item: ClipItem, vault: SecureVault, context: LAContext) throws -> RevealedClip {
+        var payload = LockedPayload()
+        if let secret = item.secret {
+            payload = try JSONDecoder().decode(LockedPayload.self,
+                                               from: vault.open(secret, context: context))
+        }
+        var blobData: Data?
+        if let url = item.blobPath.flatMap(BlobStore.absoluteURL(for:)),
+           let sealed = try? Data(contentsOf: url) {
+            blobData = try vault.open(sealed, context: context)
+        }
+        var plain = item
+        plain.textContent = payload.textContent
+        plain.previewText = payload.previewText
+        return RevealedClip(item: plain, blobData: blobData, blobExtension: payload.blobExtension)
+    }
+
+    /// Removes the lock from an item: writes its decrypted content back as plaintext
+    /// and deletes the encrypted blob file.
+    /// - Parameters:
+    ///   - itemId: The identifier of the item to unlock.
+    ///   - vault: The vault used for decryption.
+    ///   - context: An authenticated `LAContext` from `SecuritySession`.
+    /// - Throws: A vault or database error; the item stays locked in that case.
+    func removeLock(itemId: String, vault: SecureVault, context: LAContext) throws {
+        guard let item = try queue.read({ try ClipItem.fetchOne($0, key: itemId) }),
+              item.isLocked else { return }
+        let revealed = try reveal(item, vault: vault, context: context)
+
+        var plainBlobPath: String?
+        if let data = revealed.blobData {
+            plainBlobPath = try BlobStore().save(data, fileExtension: revealed.blobExtension ?? "bin")
+        }
+        let text = revealed.item.textContent ?? ""
+        let hashSource = text.isEmpty ? (revealed.blobData ?? Data()) : Data(text.utf8)
+
+        do {
+            try queue.write { db in
+                guard var current = try ClipItem.fetchOne(db, key: itemId) else { return }
+                current.isLocked = false
+                current.secret = nil
+                current.textContent = revealed.item.textContent
+                current.previewText = revealed.item.previewText
+                current.blobPath = plainBlobPath
+                current.contentHash = SHA256.hash(data: hashSource)
+                    .map { String(format: "%02x", $0) }.joined()
+                try current.update(db)
+            }
+        } catch {
+            if let plainBlobPath { removeBlobFile(at: plainBlobPath) }
+            throw error
+        }
+        if let path = item.blobPath { removeBlobFile(at: path) }
+    }
+
+    /// Deletes a blob file given its stored relative path; missing files are ignored.
+    /// - Parameter relativePath: The relative path stored in `ClipItem.blobPath`.
+    private func removeBlobFile(at relativePath: String) {
+        if let url = BlobStore.absoluteURL(for: relativePath) {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 }

@@ -42,6 +42,10 @@ nonisolated struct ClipItem: Codable, Sendable, Identifiable, Equatable,
     var lastUsedAt: Date
     /// The category (board) it is assigned to; when `nil`, it appears only in history.
     var boardId: String?
+    /// Whether the item is locked: its content is encrypted and needs Touch ID to read.
+    var isLocked: Bool = false
+    /// The encrypted `LockedPayload` (text and preview) of a locked item; `nil` otherwise.
+    var secret: Data?
 
     /// Name of the database table backing this record.
     static let databaseTableName = "clipItem"

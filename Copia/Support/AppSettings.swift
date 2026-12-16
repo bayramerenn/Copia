@@ -34,6 +34,25 @@ enum HistoryRetention: String, Defaults.Serializable, CaseIterable {
     }
 }
 
+/// How long one successful Touch ID / password authentication keeps the session unlocked.
+enum UnlockDuration: String, Defaults.Serializable, CaseIterable {
+    /// The session relocks one minute after unlocking.
+    case oneMinute
+    /// The session relocks five minutes after unlocking.
+    case fiveMinutes
+    /// The session relocks fifteen minutes after unlocking.
+    case fifteenMinutes
+
+    /// The unlock window in seconds.
+    var seconds: Int {
+        switch self {
+        case .oneMinute: return 60
+        case .fiveMinutes: return 5 * 60
+        case .fifteenMinutes: return 15 * 60
+        }
+    }
+}
+
 /// App-wide user preferences persisted via the Defaults library.
 extension Defaults.Keys {
     // MARK: General
@@ -56,6 +75,17 @@ extension Defaults.Keys {
     /// How long clipboard history is retained. Defaults to forever: nothing is
     /// pruned automatically unless the user picks a shorter period.
     static let historyRetention = Key<HistoryRetention>("historyRetention", default: .forever)
+
+    // MARK: Security
+
+    /// Whether opening the panel requires Touch ID (or the login password).
+    static let requireAuthToOpen = Key<Bool>("requireAuthToOpen", default: false)
+
+    /// How long the session stays unlocked after authenticating.
+    static let unlockDuration = Key<UnlockDuration>("unlockDuration", default: .fiveMinutes)
+
+    /// Whether the pasteboard is cleared shortly after a locked item is pasted or copied.
+    static let clearLockedPaste = Key<Bool>("clearLockedPaste", default: true)
 
     // MARK: Privacy
 

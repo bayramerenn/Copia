@@ -24,6 +24,8 @@ struct BoardChip: View {
     let onSelect: () -> Void
     /// Called with a dropped item's identifier when a card is dropped onto this chip.
     let onDropItem: (String) -> Void
+    /// Whether the chip represents a secure board; shows a small lock after the title.
+    var isSecure: Bool = false
 
     /// True while a drag is hovering over the chip, used to highlight the drop target.
     @State private var isDropTarget = false
@@ -43,6 +45,11 @@ struct BoardChip: View {
             Text(title)
                 .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                 .lineLimit(1)
+            if isSecure {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9))
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -72,13 +79,15 @@ struct BoardFormPopover: View {
     let title: String
     /// Label of the submit button ("Create" or "Save").
     let submitLabel: String
-    /// Called with the entered name and selected color hex on submit.
-    let onSubmit: (String, String) -> Void
+    /// Called with the entered name, selected color hex and secure flag on submit.
+    let onSubmit: (String, String, Bool) -> Void
 
     /// The board name being typed by the user.
     @State private var name: String
     /// The currently selected color hex.
     @State private var selectedColor: String
+    /// Whether items dropped on the board are locked automatically.
+    @State private var isSecure: Bool
 
     /// Creates the form, optionally pre-filled with an existing board's values.
     /// - Parameters:
@@ -86,15 +95,18 @@ struct BoardFormPopover: View {
     ///   - submitLabel: Label of the submit button.
     ///   - initialName: The name to pre-fill; empty when creating a new board.
     ///   - initialColor: The color hex to pre-select; defaults to the first palette entry.
-    ///   - onSubmit: Called with the entered name and selected color hex on submit.
+    ///   - initialSecure: Whether the secure toggle starts on.
+    ///   - onSubmit: Called with the entered name, selected color hex and secure flag on submit.
     init(title: String = "New Board", submitLabel: String = "Create",
          initialName: String = "", initialColor: String = Board.palette[0],
-         onSubmit: @escaping (String, String) -> Void) {
+         initialSecure: Bool = false,
+         onSubmit: @escaping (String, String, Bool) -> Void) {
         self.title = title
         self.submitLabel = submitLabel
         self.onSubmit = onSubmit
         _name = State(initialValue: initialName)
         _selectedColor = State(initialValue: initialColor)
+        _isSecure = State(initialValue: initialSecure)
     }
 
     /// Builds the board form with a name field, color swatches, and a submit button.
@@ -118,6 +130,8 @@ struct BoardFormPopover: View {
                         .onTapGesture { selectedColor = hex }
                 }
             }
+            Toggle("Lock items on this board", isOn: $isSecure)
+                .help("Items dropped on a secure board are encrypted and need Touch ID to reveal or paste.")
             Button(submitLabel, action: create)
                 .keyboardShortcut(.defaultAction)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -128,7 +142,7 @@ struct BoardFormPopover: View {
     /// Validates the trimmed name and forwards it with the selected color to `onSubmit`.
     private func create() {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        onSubmit(name, selectedColor)
+        onSubmit(name, selectedColor, isSecure)
     }
 }
 

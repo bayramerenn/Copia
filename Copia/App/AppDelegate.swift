@@ -35,10 +35,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppEnvironment.shared.repository = repository
             let blobStore = try BlobStore()
             let reader = PasteboardReader(blobStore: blobStore)
+            let vault = try SecureVault()
 
             monitor = ClipboardMonitor(reader: reader, repository: repository)
             let paster = Paster(monitor: monitor, repository: repository)
-            panelController = PanelController(repository: repository, paster: paster, monitor: monitor)
+            panelController = PanelController(repository: repository, vault: vault,
+                                              paster: paster, monitor: monitor)
 
             monitor.onNewItem = { [weak self] in
                 // Cheap pruning after each capture (a single DELETE + blob cleanup).
@@ -59,6 +61,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             NSLog("Copia: startup error: \(error)")
         }
+    }
+
+    /// Opens the panel when the app is launched again while already running
+    /// (e.g. from Finder or Spotlight), so it stays reachable even with the
+    /// menu bar icon hidden.
+    /// - Parameters:
+    ///   - sender: The application object.
+    ///   - flag: Whether the app has visible windows.
+    /// - Returns: `false`, since the panel is shown here instead of a default window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        panelController?.toggle()
+        return false
     }
 
     /// Prunes old (non-pinned) items according to the retention preference.

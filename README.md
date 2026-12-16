@@ -12,6 +12,7 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 - **Full-text search** — FTS5-backed prefix search across content and source app, with filter tokens for type, app, and board.
 - **Pinboards** — organize items into colored boards via drag & drop.
 - **Pinning** — pin important items (⌘P or right-click) so they stay at the front of the list and survive history cleanup.
+- **Locked items** — lock sensitive items (⌘L) or drop them on a secure board; they are encrypted with a Secure Enclave key, left out of search, and need Touch ID to reveal or paste. An optional Touch ID lock protects the whole panel.
 - **Privacy-aware** — content marked as concealed by password managers is never stored, and you can ignore specific apps entirely.
 - **Retention control** — keep history for a day, a week, a month, a year, or forever; old items are pruned automatically.
 - **Local-only** — everything stays on your Mac in a local SQLite database. No network, no accounts, no telemetry.

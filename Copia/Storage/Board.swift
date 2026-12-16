@@ -13,6 +13,8 @@ nonisolated struct Board: Codable, Sendable, Identifiable, Equatable,
     var colorHex: String
     /// Timestamp of when the board was created.
     var createdAt: Date
+    /// Whether the board is secure: items dropped on it are locked automatically.
+    var isSecure: Bool = false
 
     /// Name of the database table backing this record.
     static let databaseTableName = "board"

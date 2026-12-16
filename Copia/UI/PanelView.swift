@@ -20,6 +20,7 @@ struct PanelView: View {
                     searchBar
                     boardChips
                     Spacer(minLength: 0)
+                    lockButton
                     moreMenu
                 }
                 .padding(.horizontal, 16)
@@ -139,7 +140,8 @@ struct PanelView: View {
                             icon: nil,
                             isSelected: model.selectedBoardId == board.id,
                             onSelect: { model.selectedBoardId = board.id },
-                            onDropItem: { id in model.assign(itemId: id, toBoard: board.id) }
+                            onDropItem: { id in model.assign(itemId: id, toBoard: board.id) },
+                            isSecure: board.isSecure
                         )
                         .contextMenu {
                             Button("Edit Board…") {
@@ -155,8 +157,10 @@ struct PanelView: View {
                         ), arrowEdge: .bottom) {
                             BoardFormPopover(title: "Edit Board", submitLabel: "Save",
                                              initialName: board.name,
-                                             initialColor: board.colorHex) { name, colorHex in
-                                model.updateBoard(board, name: name, colorHex: colorHex)
+                                             initialColor: board.colorHex,
+                                             initialSecure: board.isSecure) { name, colorHex, isSecure in
+                                model.updateBoard(board, name: name, colorHex: colorHex,
+                                                  isSecure: isSecure)
                                 editingBoard = nil
                             }
                         }
@@ -177,8 +181,8 @@ struct PanelView: View {
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showNewBoardPopover, arrowEdge: .bottom) {
-                BoardFormPopover { name, colorHex in
-                    model.createBoard(name: name, colorHex: colorHex)
+                BoardFormPopover { name, colorHex, isSecure in
+                    model.createBoard(name: name, colorHex: colorHex, isSecure: isSecure)
                     showNewBoardPopover = false
                 }
             }
@@ -191,6 +195,28 @@ struct PanelView: View {
                 model.isModalOpen = (board != nil)
             }
         }
+    }
+
+    // MARK: Lock button
+
+    /// Shows whether locked items are revealed; clicking locks the session, or
+    /// asks for Touch ID to reveal locked items.
+    private var lockButton: some View {
+        Button {
+            if model.session.isUnlocked {
+                model.lockSession()
+            } else {
+                model.unlockSession()
+            }
+        } label: {
+            Image(systemName: model.session.isUnlocked ? "lock.open.fill" : "lock.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(model.session.isUnlocked ? "Lock now" : "Reveal locked items (Touch ID)")
     }
 
     // MARK: Top-right "..." menu
@@ -265,7 +291,8 @@ struct PanelView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 12) {
                         ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
-                            ClipCardView(item: item, isSelected: index == model.selectedIndex)
+                            ClipCardView(item: item, isSelected: index == model.selectedIndex,
+                                         revealed: model.revealed[item.id])
                                 .id(item.id)
                                 .onTapGesture {
                                     model.selectedIndex = index
@@ -276,7 +303,12 @@ struct PanelView: View {
                                         model.togglePin(item)
                                     }
                                     .keyboardShortcut("p")
-                                    if item.kind == .text || item.kind == .rich || item.kind == .url {
+                                    Button(item.isLocked ? "Remove Lock" : "Lock") {
+                                        model.toggleLock(item)
+                                    }
+                                    .keyboardShortcut("l")
+                                    if !item.isLocked,
+                                       item.kind == .text || item.kind == .rich || item.kind == .url {
                                         Button("Edit") {
                                             model.beginEdit(item)
                                         }

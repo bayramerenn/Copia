@@ -8,6 +8,13 @@ struct ClipCardView: View {
     let item: ClipItem
     /// Whether this card is the currently highlighted selection.
     let isSelected: Bool
+    /// The decrypted content when the item is locked and the session is unlocked.
+    var revealed: RevealedClip? = nil
+
+    /// The item to render: the decrypted copy for a revealed locked item, otherwise `item`.
+    private var shown: ClipItem { revealed?.item ?? item }
+    /// Whether the content must stay hidden (locked and not revealed).
+    private var isConcealed: Bool { item.isLocked && revealed == nil }
 
     /// Builds the card with a colored header, type-specific content, optional footer, and drag support.
     var body: some View {
@@ -56,6 +63,9 @@ struct ClipCardView: View {
     /// Builds an `NSItemProvider` carrying the item's content appropriate to its kind.
     /// - Returns: A provider exposing the file, URL, or text payload; empty if unavailable.
     private func contentItemProvider() -> NSItemProvider {
+        // Locked items are never dragged out to other apps; the empty provider
+        // still lets them be dropped on a board inside the panel.
+        if item.isLocked { return NSItemProvider() }
         switch item.kind {
         case .image:
             // File-based provider: every target understands a file drop,
@@ -98,6 +108,12 @@ struct ClipCardView: View {
                     .opacity(0.9)
             }
             Spacer(minLength: 6)
+            if item.isLocked {
+                // Lock indicator: closed while hidden, open while revealed.
+                Image(systemName: isConcealed ? "lock.fill" : "lock.open.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .opacity(0.9)
+            }
             if item.isPinned {
                 // Pinned-item indicator: a small pin in the header.
                 Image(systemName: "pin.fill")
@@ -122,14 +138,48 @@ struct ClipCardView: View {
 
     // MARK: Content
 
-    /// The card body, rendering image, file list, URL, rich text, or plain text per item kind.
+    /// The card body, rendering image, file list, URL, rich text, or plain text per
+    /// item kind, or a lock placeholder while a locked item is hidden.
     @ViewBuilder
     private var content: some View {
+        if isConcealed {
+            lockedPlaceholder
+        } else {
+            unlockedContent
+        }
+    }
+
+    /// The placeholder shown instead of a locked item's content.
+    private var lockedPlaceholder: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text("Locked")
+                .font(.system(size: 13, weight: .semibold))
+            Text("Click to reveal with Touch ID")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The decoded image for an image item: from the decrypted bytes when revealed,
+    /// otherwise from the blob file.
+    private var image: NSImage? {
+        if let revealed {
+            return revealed.blobData.flatMap(NSImage.init(data:))
+        }
+        guard let path = item.blobPath, let url = BlobStore.absoluteURL(for: path) else { return nil }
+        return NSImage(contentsOf: url)
+    }
+
+    /// The card body for content that may be shown, rendered per item kind.
+    @ViewBuilder
+    private var unlockedContent: some View {
         switch item.kind {
         case .image:
-            if let path = item.blobPath,
-               let url = BlobStore.absoluteURL(for: path),
-               let image = NSImage(contentsOf: url) {
+            if let image {
                 Color.clear
                     .overlay(
                         Image(nsImage: image)
@@ -178,7 +228,7 @@ struct ClipCardView: View {
                 Text(urlHost ?? "")
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
-                Text(item.textContent ?? "")
+                Text(shown.textContent ?? "")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .lineLimit(5)
@@ -189,7 +239,7 @@ struct ClipCardView: View {
                 if let attributed = richPreview {
                     Text(attributed)
                 } else {
-                    Text(item.previewText ?? item.textContent ?? "")
+                    Text(shown.previewText ?? shown.textContent ?? "")
                 }
             }
             .font(.system(size: 13))
@@ -198,7 +248,7 @@ struct ClipCardView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(12)
         default:
-            Text(item.previewText ?? item.textContent ?? "")
+            Text(shown.previewText ?? shown.textContent ?? "")
                 .font(.system(size: 13))
                 .lineLimit(10)
                 .multilineTextAlignment(.leading)
@@ -211,9 +261,12 @@ struct ClipCardView: View {
     /// colors and normalizing font size while preserving bold/italic/underline/strikethrough.
     /// - Returns: The sanitized attributed string, or nil if no payload could be loaded.
     private var richPreview: AttributedString? {
-        guard let path = item.blobPath,
-              let url = BlobStore.absoluteURL(for: path),
-              let data = try? Data(contentsOf: url),
+        let data: Data? = if let revealed {
+            revealed.blobData
+        } else {
+            item.blobPath.flatMap(BlobStore.absoluteURL(for:)).flatMap { try? Data(contentsOf: $0) }
+        }
+        guard let data,
               let loaded = NSAttributedString(rtf: data, documentAttributes: nil)
                   ?? NSAttributedString(html: data, documentAttributes: nil)
         else { return nil }
@@ -266,7 +319,10 @@ struct ClipCardView: View {
         case .rich: "Rich Text"
         case .image: "Image"
         case .url: "Link"
-        case .file: fileNames.count == 1 ? (fileNames.first ?? "File") : "\(fileNames.count) Files"
+        case .file:
+            // File names of a hidden locked item are not shown.
+            if isConcealed { "Files" }
+            else { fileNames.count == 1 ? (fileNames.first ?? "File") : "\(fileNames.count) Files" }
         }
     }
 
@@ -286,29 +342,27 @@ struct ClipCardView: View {
 
     /// For the file kind, textContent holds one file path per line.
     private var fileNames: [String] {
-        (item.textContent ?? "")
+        (shown.textContent ?? "")
             .split(separator: "\n")
             .map { URL(fileURLWithPath: String($0)).lastPathComponent }
     }
 
     /// The host component of a URL item's content, or nil if not parseable.
     private var urlHost: String? {
-        item.textContent.flatMap(URL.init(string:))?.host
+        shown.textContent.flatMap(URL.init(string:))?.host
     }
 
     /// A short detail string per kind: character count, image dimensions, or nil for files.
     private var detailText: String? {
+        if isConcealed { return nil }
         switch item.kind {
         case .text, .rich, .url:
-            let count = item.textContent?.count ?? 0
+            let count = shown.textContent?.count ?? 0
             return "\(count) characters"
         case .file:
             return nil
         case .image:
-            if let path = item.blobPath,
-               let url = BlobStore.absoluteURL(for: path),
-               let image = NSImage(contentsOf: url),
-               let rep = image.representations.first {
+            if let image, let rep = image.representations.first {
                 return "\(rep.pixelsWide) × \(rep.pixelsHigh)"
             }
             return nil
