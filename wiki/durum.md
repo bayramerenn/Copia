@@ -24,7 +24,7 @@ guncelleme: 2026-12-18
 - Kilitli kartlar yedeğe Touch ID'siz giriyor: kilitlenirken yedek parolasıyla açılan ikinci bir şifreli kopya tutuluyor (2026-12-17). Sahibin kilitli kartının kopyası hazırlandı, "Back Up Now" Touch ID istemeden çalıştı. [[yedekleme]]
 - Son yedekten beri değişiklik yoksa yeni yedek alınmıyor (2026-12-17). [[yedekleme]]
 - Silmeler güvenli hale geldi: paneldeki "Clear History" onay soruyor ve sabitlenmiş/board kartlarını koruyor, Ayarlar'daki "Keep pinned…" board kartlarını da koruyor, düz ⌫ artık kart silmiyor (yalnızca ⌘⌫) (2026-12-18). [[panel-ve-yapistirma]], [[panolar]]
-- Kartı board'a sürükleme düzeltildi: eski bir sürüklemeden kalan kart yanlış board'a atanamıyor, aynı kart tekrar tekrar sürüklenebiliyor, sürükleme kopyası imlecin altında kalıyor; board şeridi panel genişliğince açılıyor (2026-12-18, Claude ekranda denedi). [[panolar]]
+- Kartı board'a sürükleme düzeltildi: eski bir sürüklemeden kalan kart yanlış board'a atanamıyor, aynı kart tekrar tekrar sürüklenebiliyor, sürüklerken imlecin altında küçük bir kart görünüyor ve çipleri kapatmıyor, geniş resimli bir kart artık yanındaki kartların tıklamalarını çalmıyor; board şeridi panel genişliğince açılıyor (2026-12-18, Claude ekranda denedi). [[panolar]]
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 

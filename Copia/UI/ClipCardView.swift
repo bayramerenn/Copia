@@ -17,6 +17,11 @@ struct ClipCardView: View {
     private var isConcealed: Bool { item.isLocked && revealed == nil }
     /// The card's current height, measured so the drag preview can match the card.
     @State private var cardHeight: CGFloat = 240
+    /// The pointer's last position over the card, in the card's coordinates; the
+    /// drag preview places its thumbnail there.
+    @State private var pointerLocation: CGPoint = .zero
+    /// Size of the small card shown under the pointer while dragging.
+    private static let dragThumbnailSize = CGSize(width: 140, height: 100)
 
     /// Builds the card with a colored header, type-specific content, optional footer, and drag support.
     var body: some View {
@@ -33,39 +38,66 @@ struct ClipCardView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
         .background(Color(nsColor: .windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 16))
+        // Clipping only affects drawing: a wide image filled to the card's height
+        // still takes clicks and drags far outside the card, stealing them from
+        // the cards beside it. Limit hit testing to the card's own shape.
+        .contentShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .stroke(isSelected ? Color.accentColor : Color.black.opacity(0.08),
                         lineWidth: isSelected ? 3 : 1)
         )
         .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
-        .onHover { inside in
-            // Lets a mouse press know which card it lands on (see DragSession).
-            if inside {
+        .onContinuousHover { phase in
+            // Lets a mouse press know which card it lands on (see DragSession) and
+            // where, so the drag preview can sit under the pointer.
+            switch phase {
+            case .active(let location):
                 DragSession.hoveredItemID = item.id
-            } else if DragSession.hoveredItemID == item.id {
-                DragSession.hoveredItemID = nil
+                pointerLocation = location
+            case .ended:
+                if DragSession.hoveredItemID == item.id {
+                    DragSession.hoveredItemID = nil
+                }
             }
         }
         .onDrag {
             dragItemProvider()
         } preview: {
-            // Same size as the card: the preview then covers the card exactly and
-            // stays under the pointer where the card was grabbed. Without an explicit
-            // preview SwiftUI shrinks the card; a smaller fixed size drifted away
-            // from the pointer.
+            dragPreview
+        }
+    }
+
+    /// The image shown under the pointer while the card is dragged.
+    ///
+    /// SwiftUI centers a drag preview on the dragged view and gives no control over
+    /// where it sits relative to the pointer: a small preview drifted away from the
+    /// pointer, and a card-sized one covered the board chips the card is dragged
+    /// to. The preview is therefore a transparent canvas centered on the card (so
+    /// it lines up with it) and padded on every side, holding a small thumbnail
+    /// placed just below the pointer wherever the card was grabbed, so the chip
+    /// under the pointer stays visible.
+    private var dragPreview: some View {
+        let size = Self.dragThumbnailSize
+        let gap: CGFloat = 12
+        // Padding that keeps the thumbnail inside the canvas for any grab point.
+        let padX = size.width / 2
+        let padY = size.height + gap
+        let x = padX + pointerLocation.x - size.width / 2
+        let y = padY + pointerLocation.y + gap
+        return ZStack(alignment: .topLeading) {
+            Color.clear
             VStack(spacing: 0) {
                 header
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                if item.kind != .image {
-                    footer
-                }
             }
-            .frame(width: 240, height: cardHeight)
+            .frame(width: size.width, height: size.height)
             .background(Color(nsColor: .windowBackgroundColor))
-            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .offset(x: x, y: y)
         }
+        .frame(width: 240 + 2 * padX, height: cardHeight + 2 * padY)
     }
 
     /// Drag and drop: builds an NSItemProvider based on the content kind; when the
