@@ -95,10 +95,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Auto-backup
 
-    /// The minimum interval between two automatic backups (24 hours).
-    private static let autoBackupInterval: TimeInterval = 24 * 60 * 60
-    /// How often the unattended backup check runs (6 hours).
-    private static let autoBackupCheckInterval: TimeInterval = 6 * 60 * 60
+    /// The minimum interval between two automatic backups (6 hours).
+    private static let autoBackupInterval: TimeInterval = 6 * 60 * 60
+    /// How often the unattended backup check runs (hourly, so a backup is made
+    /// soon after the minimum interval has passed).
+    private static let autoBackupCheckInterval: TimeInterval = 60 * 60
 
     /// Starts the auto-backup machinery: an immediate unattended attempt, a
     /// repeating timer, and an observer that backs up (including locked items)

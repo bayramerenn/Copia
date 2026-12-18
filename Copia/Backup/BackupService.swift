@@ -128,8 +128,10 @@ nonisolated struct BackupService: Sendable {
     private static let readableVersions: Set<Int> = [1, 2]
     /// File extension of backup files.
     private static let fileExtension = "copiabackup"
-    /// Number of backup files kept in the backup directory.
-    private static let keepCount = 7
+    /// Backups newer than this many seconds are all kept (24 hours).
+    private static let keepAllWindow: TimeInterval = 24 * 60 * 60
+    /// For older backups, the number of most recent days that keep one backup each.
+    private static let keepDailyCount = 7
 
     /// The repository holding boards and items.
     private let repository: ClipRepository
@@ -201,8 +203,8 @@ nonisolated struct BackupService: Sendable {
         return created
     }
 
-    /// Writes a new encrypted backup file to the backup directory, then deletes all
-    /// but the newest seven backup files there.
+    /// Writes a new encrypted backup file to the backup directory, then thins out
+    /// older backup files there (see `backupsToDelete(among:now:)`).
     ///
     /// When the content is unchanged since the backup that produced
     /// `previousFingerprint` (and a backup file still exists), nothing is written:
@@ -336,18 +338,52 @@ nonisolated struct BackupService: Sendable {
                           blobData: blobData, blobExtension: blobExtension, escrow: escrow)
     }
 
-    /// Deletes all but the newest `keepCount` backup files in the directory.
-    /// File names embed a sortable timestamp, so name order is age order.
+    /// Thins out the backup files in the directory (see `backupsToDelete(among:now:)`).
     /// - Parameter directory: The backup directory.
     private func pruneOldBackups(in directory: URL) {
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return }
-        let backups = files
-            .filter { $0.pathExtension == Self.fileExtension }
-            .sorted { $0.lastPathComponent > $1.lastPathComponent }
-        for url in backups.dropFirst(Self.keepCount) {
-            try? FileManager.default.removeItem(at: url)
+        for name in Self.backupsToDelete(among: files.map(\.lastPathComponent), now: Date()) {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         }
+    }
+
+    /// Decides which backup files to delete. Every backup from the last 24 hours
+    /// is kept; of the older ones, only the newest backup of each day is kept, for
+    /// the seven most recent such days. The rule counts days that have backups,
+    /// not calendar days, so the newest backups survive however old they are.
+    /// Files that are not named like a Copia backup are never deleted.
+    /// - Parameters:
+    ///   - fileNames: The names of the files in the backup directory.
+    ///   - now: The current time.
+    /// - Returns: The names of the backup files to delete.
+    static func backupsToDelete(among fileNames: [String], now: Date) -> [String] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+
+        // (name, date, day) of every recognizable backup, newest first.
+        let backups: [(name: String, date: Date, day: Substring)] = fileNames.compactMap { name in
+            guard name.hasPrefix("Copia-"), name.hasSuffix("." + fileExtension) else { return nil }
+            let stamp = name.dropFirst("Copia-".count).dropLast(fileExtension.count + 1)
+            guard let date = formatter.date(from: String(stamp)) else { return nil }
+            return (name, date, stamp.prefix(8))
+        }
+        .sorted { $0.date > $1.date }
+
+        var keptDays: [Substring] = []
+        var toDelete: [String] = []
+        for backup in backups where now.timeIntervalSince(backup.date) > keepAllWindow {
+            if keptDays.contains(backup.day) {
+                toDelete.append(backup.name)      // An older backup of a day already kept.
+            } else if keptDays.count < keepDailyCount {
+                keptDays.append(backup.day)       // The newest backup of this day.
+            } else {
+                toDelete.append(backup.name)      // Beyond the seven kept days.
+            }
+        }
+        return toDelete
     }
 
     // MARK: Restore

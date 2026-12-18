@@ -319,7 +319,7 @@ struct BackupSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             } footer: {
-                Text("Copia backs up once a day to iCloud Drive › Copia Backups, encrypted with your backup password. Locked items are included without Touch ID: each keeps a second copy that only your backup password can open. No new backup is made when nothing has changed. The newest 7 backups are kept.")
+                Text("Copia backs up at most every 6 hours to iCloud Drive › Copia Backups, encrypted with your backup password. Locked items are included without Touch ID: each keeps a second copy that only your backup password can open. No new backup is made when nothing has changed. Backups from the last 24 hours are all kept; older ones are thinned to one per day for 7 days.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

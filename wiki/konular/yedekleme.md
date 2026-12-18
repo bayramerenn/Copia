@@ -2,7 +2,7 @@
 amac: Şifreli iCloud yedeğinin ne zaman alındığını, nasıl şifrelendiğini ve geri yüklemenin nasıl çalıştığını özetler.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-18
 ---
 # Yedekleme
 
@@ -18,13 +18,13 @@ Copia panoları ve kartları parolayla şifrelenmiş bir dosyaya yazar ve iCloud
 
 ## Ne zaman alınır
 
-- Günde **en fazla bir kez**, yalnızca yedek parolası belirlenmişse ve iCloud Drive açıksa.
-- Açılışta ve 6 saatte bir, kendiliğinden; Touch ID gerekmez.
+- **En fazla 6 saatte bir**, yalnızca yedek parolası belirlenmişse ve iCloud Drive açıksa (2026-12-18'e kadar günde bir kezdi).
+- Açılışta ve saatte bir kontrol edilir, zamanı gelmişse kendiliğinden alınır; Touch ID gerekmez.
 - İstisna: yedek parolası belirlenmeden önce kilitlenmiş ve ikinci kopyası henüz olmayan kart varsa yedek, bir Touch ID onayını bekler. O onayda eksik ikinci kopyalar hazırlanır, sonrası yine sorusuz.
 - Ayarlar'daki "Back Up Now" her an yedek alır (gerekirse Touch ID ister).
 - Otomatik yedek arka planda çalışır, paneli kilitlemez; hata olursa yalnızca log yazar, kullanıcıya soru sormaz.
-- Klasörde en yeni 7 yedek kalır.
-- **Değişiklik yoksa yedek alınmaz.** Her yedeğin içerik parmak izi (SHA-256) saklanır; aynıysa dosya yazılmaz. Aksi halde aynı yedekler, farklı eski yedekleri 7'lik sınırın dışına iterdi. Bir kartı yalnızca kullanmak (`lastUsedAt`) değişiklik sayılmaz. Kilitli kartlar ikinci kopyalarıyla karşılaştırılır, Touch ID gerekmez. Klasörde hiç yedek kalmamışsa içerik aynı olsa da yedek alınır.
+- **Seyreltme:** son 24 saatin yedeklerinin hepsi kalır; daha eskilerden yedek alınmış son 7 günün her biri için o günün en yeni yedeği kalır, gerisi silinir. Adı Copia'nın ad biçimine uymayan dosyalara dokunulmaz. Neden: 6 saatte bir yedekle düz "son 7 yedek" yalnızca iki günlük geçmiş tutardı; 28 yedek tutmak ise fazla bulundu (2026-12-18).
+- **Değişiklik yoksa yedek alınmaz.** Her yedeğin içerik parmak izi (SHA-256) saklanır; aynıysa dosya yazılmaz. Aksi halde aynı yedekler, farklı eski yedekleri seyreltmeyle silerdi. Bir kartı yalnızca kullanmak (`lastUsedAt`) değişiklik sayılmaz. Kilitli kartlar ikinci kopyalarıyla karşılaştırılır, Touch ID gerekmez. Klasörde hiç yedek kalmamışsa içerik aynı olsa da yedek alınır.
 
 ## Şifreleme
 

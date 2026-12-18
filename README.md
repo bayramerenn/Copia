@@ -15,7 +15,7 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 - **Locked items** — lock sensitive items (⌘L) or drop them on a secure board; they are encrypted with a Secure Enclave key, left out of search, and need Touch ID to reveal or paste. An optional Touch ID lock protects the whole panel.
 - **Privacy-aware** — content marked as concealed by password managers is never stored, and you can ignore specific apps entirely.
 - **Retention control** — keep history for a day, a week, a month, a year, or forever; old items are pruned automatically.
-- **Encrypted iCloud backup** — optionally back up boards and items (locked ones included) once a day to iCloud Drive › Copia Backups, encrypted with a backup password you choose, and restore them on another Mac.
+- **Encrypted iCloud backup** — optionally back up boards and items (locked ones included) up to every 6 hours to iCloud Drive › Copia Backups, encrypted with a backup password you choose, and restore them on another Mac.
 - **Local-only** — everything stays on your Mac in a local SQLite database. No network, no accounts, no telemetry. The only exception is the optional backup file, which Copia writes to your iCloud Drive folder and macOS syncs.
 
 ## Requirements

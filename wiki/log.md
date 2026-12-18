@@ -65,3 +65,6 @@ Sahip, gerçek kurulumda panelde ⌘, ile Ayarlar'ın açıldığını ve "Back 
 
 ## [2026-12-18] duzeltme | Pano sıralaması kendi sürükleme hareketine taşındı
 Board çipleri ikinci sürüklemede yer değiştirmiyordu: SwiftUI önceki sürüklemenin veri sağlayıcısını yeniden kullanıyor, sürüklenen panonun kimliği bayatlıyordu. Apple'ın `reorderable()` API'si denendi ama iki çipin arasına denk getirmek zordu. Sahibin onayıyla sıralama macOS sürükle-bırakından çıkarılıp şeridin kendi hareket takibine (`DragGesture`) taşındı; çip imleçle kayıyor, komşunun ortasını geçince tek adım yer değiştiriyor. Sağ tık menüsüne "Move Left / Move Right" eklendi. Sahip uygulamada denedi. Bkz. [[pano-siralama]], [[panolar]].
+
+## [2026-12-18] karar | Yedek 6 saatte bir alınıyor, eski yedekler seyreltiliyor
+Sahip yedeğin ne zaman alındığını sordu ve gün içinde eklenen bilginin bir sonraki güne kadar yedeksiz kaldığını gördü. Otomatik yedek aralığı 24 saatten 6 saate indi, kontrol saatte bir yapılıyor. Düz 7 yedek sınırı bu sıklıkta iki güne inecekti, 28 yedek de fazla bulundu; artık son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. Silme mantığı örnek dosya adlarıyla ayrı bir betikte denendi; kurulan sürüm hemen bir yedek aldı. Bkz. [[yedekleme]], [[sifreli-icloud-yedek]].

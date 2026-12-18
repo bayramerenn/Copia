@@ -51,7 +51,7 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 | [[pano-ogeleri-korunur]] | 2026-12-16 | Panolardaki öğeler temizlikte silinmiyor; kart başlıkları şifrelenmiyor. |
 | [[pano-siralama]] | 2026-12-17 | Pano çipleri sürüklenerek sıralanır; sıra veritabanında, Clipboard History sabit. |
 | [[wiki-obsidian]] | 2026-12-17 | Proje hafızası Obsidian'da, LLM Wiki düzeniyle, Türkçe tutulur. |
-| [[sifreli-icloud-yedek]] | 2026-12-17 | Pano ve kartlar yedek parolasıyla şifrelenip iCloud Drive'a yedekleniyor; son 7 yedek tutuluyor. |
+| [[sifreli-icloud-yedek]] | 2026-12-17 | Pano ve kartlar yedek parolasıyla şifrelenip iCloud Drive'a yedekleniyor; en fazla 6 saatte bir; son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. |
 | [[kendi-ayarlar-penceresi]] | 2026-12-17 | Ayarlar penceresini SwiftUI sahnesi değil Copia açıyor; o anki masaüstü alanında ve önde açılıyor. |
 
 ## Ham kaynaklar

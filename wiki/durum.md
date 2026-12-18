@@ -22,7 +22,8 @@ guncelleme: 2026-12-17
 - Parolayla şifrelenmiş iCloud yedeği ve geri yükleme (2026-12-17). Sahip parolasını belirledi, ilk yedek alındı. [[yedekleme]], [[sifreli-icloud-yedek]]
 - Ayarlar penceresi artık her zaman önde ve o anki masaüstü alanında açılıyor; panelde ⌘, çalışıyor (2026-12-17). [[kendi-ayarlar-penceresi]]
 - Kilitli kartlar yedeğe Touch ID'siz giriyor: kilitlenirken yedek parolasıyla açılan ikinci bir şifreli kopya tutuluyor (2026-12-17). Sahibin kilitli kartının kopyası hazırlandı, "Back Up Now" Touch ID istemeden çalıştı. [[yedekleme]]
-- Son yedekten beri değişiklik yoksa yeni yedek alınmıyor; 7 yedek 7 farklı durumu tutuyor (2026-12-17). [[yedekleme]]
+- Son yedekten beri değişiklik yoksa yeni yedek alınmıyor (2026-12-17). [[yedekleme]]
+- Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 
 ## Sırada
