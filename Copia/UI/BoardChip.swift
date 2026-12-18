@@ -7,13 +7,11 @@ import UniformTypeIdentifiers
 enum DragSession {
     /// Identifier of the clip item currently being dragged within the panel, or nil when no drag is active.
     static var draggedItemID: String?
-    /// Identifier of the board chip currently being dragged to reorder boards, or nil when none is.
-    static var draggedBoardID: String?
 }
 
 /// A single category tab in the header strip. Clicking it filters; dropping
-/// a card onto it assigns the item to that category. Board chips can also be
-/// dragged onto each other to reorder the strip.
+/// a card onto it assigns the item to that category. Reordering board chips is
+/// handled by the strip that hosts them (see `PanelView`).
 struct BoardChip: View {
     /// The label shown on the chip.
     let title: String
@@ -29,12 +27,6 @@ struct BoardChip: View {
     let onDropItem: (String) -> Void
     /// Whether the chip represents a secure board; shows a small lock after the title.
     var isSecure: Bool = false
-    /// The board this chip stands for, or nil for the built-in "Clipboard History"
-    /// chip. Only chips with a board id can be dragged to reorder.
-    var boardID: String? = nil
-    /// Called with the dragged board's identifier when another board chip is
-    /// dragged over this one; the caller moves it to this chip's position.
-    var onMoveBoard: ((String) -> Void)? = nil
 
     /// True while a card is hovering over the chip, used to highlight the drop target.
     @State private var isDropTarget = false
@@ -71,101 +63,53 @@ struct BoardChip: View {
         )
         .contentShape(Capsule())
         .onTapGesture(perform: onSelect)
-        .modifier(BoardDragSource(boardID: boardID))
         .onDrop(of: [UTType.item], delegate: BoardChipDropDelegate(
-            boardID: boardID, isDropTarget: $isDropTarget,
-            onDropItem: onDropItem, onMoveBoard: onMoveBoard))
+            isDropTarget: $isDropTarget, onDropItem: onDropItem))
     }
 }
 
-/// Makes a board chip draggable for reordering; does nothing for the built-in
-/// "Clipboard History" chip.
-private struct BoardDragSource: ViewModifier {
-    /// The board the chip stands for, or nil when the chip is not draggable.
-    let boardID: String?
-
-    /// Adds a drag source that records the board id in `DragSession`.
-    /// - Parameter content: The chip view.
-    /// - Returns: The chip, draggable when it stands for a board.
-    func body(content: Content) -> some View {
-        if let boardID {
-            content.onDrag {
-                DragSession.draggedItemID = nil
-                DragSession.draggedBoardID = boardID
-                // A private type keeps the chip from being dropped into other apps as text.
-                let provider = NSItemProvider()
-                provider.registerDataRepresentation(forTypeIdentifier: UTType.data.identifier,
-                                                    visibility: .ownProcess) { completion in
-                    completion(Data(boardID.utf8), nil)
-                    return nil
-                }
-                return provider
-            }
-        } else {
-            content
-        }
-    }
-}
-
-/// Handles drops on a board chip: a dragged card is assigned to the board, a
-/// dragged board chip is moved to this chip's position as soon as it hovers.
+/// Handles a card dropped on a board chip: the card is assigned to the board.
 private struct BoardChipDropDelegate: DropDelegate {
-    /// The board the target chip stands for, or nil for "Clipboard History".
-    let boardID: String?
-    /// Highlight flag of the target chip; set only while a card hovers.
+    /// Highlight flag of the target chip; set while a card hovers.
     @Binding var isDropTarget: Bool
     /// Called with the dropped card's identifier.
     let onDropItem: (String) -> Void
-    /// Called with the dragged board's identifier to move it here.
-    let onMoveBoard: ((String) -> Void)?
 
-    /// Accepts in-panel card drags anywhere and board drags only over other boards.
+    /// Accepts only card drags that started inside the panel.
     /// - Parameter info: The drop information.
     /// - Returns: Whether the drop is accepted.
     func validateDrop(info: DropInfo) -> Bool {
-        if DragSession.draggedItemID != nil { return true }
-        return DragSession.draggedBoardID != nil && boardID != nil
+        DragSession.draggedItemID != nil
     }
 
-    /// Highlights the chip for a card, or reorders right away for a board chip.
+    /// Highlights the chip while a card hovers over it.
     /// - Parameter info: The drop information.
     func dropEntered(info: DropInfo) {
-        if DragSession.draggedItemID != nil {
-            isDropTarget = true
-        } else if let dragged = DragSession.draggedBoardID, boardID != nil, dragged != boardID {
-            withAnimation(.easeInOut(duration: 0.15)) { onMoveBoard?(dragged) }
-        }
+        isDropTarget = true
     }
 
-    /// Clears the card highlight when the drag leaves the chip.
+    /// Clears the highlight when the drag leaves the chip.
     /// - Parameter info: The drop information.
     func dropExited(info: DropInfo) {
         isDropTarget = false
     }
 
-    /// Shows a move cursor for board reordering and a copy cursor for cards.
+    /// Shows a copy cursor while a card hovers.
     /// - Parameter info: The drop information.
     /// - Returns: The proposal for the current drag.
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: DragSession.draggedBoardID != nil ? .move : .copy)
+        DropProposal(operation: .copy)
     }
 
-    /// Finishes the drop: assigns a card, or ends a board drag (the order was
-    /// already saved while hovering).
+    /// Assigns the dropped card to the chip's board.
     /// - Parameter info: The drop information.
     /// - Returns: Whether the drop was handled.
     func performDrop(info: DropInfo) -> Bool {
         isDropTarget = false
-        if let id = DragSession.draggedItemID {
-            DragSession.draggedItemID = nil
-            onDropItem(id)
-            return true
-        }
-        if DragSession.draggedBoardID != nil {
-            DragSession.draggedBoardID = nil
-            return true
-        }
-        return false
+        guard let id = DragSession.draggedItemID else { return false }
+        DragSession.draggedItemID = nil
+        onDropItem(id)
+        return true
     }
 }
 

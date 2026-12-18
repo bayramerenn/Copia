@@ -132,42 +132,12 @@ struct PanelView: View {
                 onDropItem: { id in model.assign(itemId: id, toBoard: nil) }
             )
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: Self.boardChipSpacing) {
                     ForEach(model.boards) { board in
-                        BoardChip(
-                            title: board.name,
-                            color: Color(hex: board.colorHex),
-                            icon: nil,
-                            isSelected: model.selectedBoardId == board.id,
-                            onSelect: { model.selectedBoardId = board.id },
-                            onDropItem: { id in model.assign(itemId: id, toBoard: board.id) },
-                            isSecure: board.isSecure,
-                            boardID: board.id,
-                            onMoveBoard: { dragged in model.moveBoard(dragged, onto: board.id) }
-                        )
-                        .contextMenu {
-                            Button("Edit Board…") {
-                                editingBoard = board
-                            }
-                            Button("Delete Board", role: .destructive) {
-                                model.deleteBoard(board)
-                            }
-                        }
-                        .popover(isPresented: Binding(
-                            get: { editingBoard?.id == board.id },
-                            set: { if !$0 { editingBoard = nil } }
-                        ), arrowEdge: .bottom) {
-                            BoardFormPopover(title: "Edit Board", submitLabel: "Save",
-                                             initialName: board.name,
-                                             initialColor: board.colorHex,
-                                             initialSecure: board.isSecure) { name, colorHex, isSecure in
-                                model.updateBoard(board, name: name, colorHex: colorHex,
-                                                  isSecure: isSecure)
-                                editingBoard = nil
-                            }
-                        }
+                        boardChip(for: board)
                     }
                 }
+                .onPreferenceChange(BoardChipWidthKey.self) { boardChipWidths = $0 }
             }
             .frame(maxWidth: 400)
             .fixedSize(horizontal: true, vertical: false)
@@ -195,6 +165,180 @@ struct PanelView: View {
             .onChange(of: editingBoard) { _, board in
                 // The panel's keyboard shortcuts are disabled while the edit popover is open.
                 model.isModalOpen = (board != nil)
+            }
+        }
+    }
+
+    // MARK: Board reordering
+
+    /// A board chip drag in progress.
+    private struct BoardDrag {
+        /// The dragged board's identifier.
+        let id: String
+        /// The chip's leading edge in the strip when the drag started.
+        let startMinX: CGFloat
+        /// How far the pointer has moved horizontally since the drag started.
+        var translation: CGFloat
+    }
+
+    /// Collects each board chip's width, keyed by board id.
+    private struct BoardChipWidthKey: PreferenceKey {
+        /// No widths until the chips are laid out.
+        static let defaultValue: [String: CGFloat] = [:]
+        /// Merges the widths reported by individual chips.
+        /// - Parameters:
+        ///   - value: The widths collected so far.
+        ///   - nextValue: Returns the next chip's width.
+        static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+            value.merge(nextValue()) { $1 }
+        }
+    }
+
+    /// Spacing between board chips; also used to compute chip positions while dragging.
+    private static let boardChipSpacing: CGFloat = 8
+
+    /// The board chip drag in progress, or nil when no chip is being dragged.
+    @State private var boardDrag: BoardDrag?
+    /// The measured width of each board chip, keyed by board id.
+    @State private var boardChipWidths: [String: CGFloat] = [:]
+
+    /// The leading edge of a board's chip in the strip, computed from the current
+    /// board order and the measured chip widths.
+    /// - Parameter id: The board's identifier.
+    /// - Returns: The chip's leading x position relative to the first chip.
+    private func boardChipMinX(of id: String) -> CGFloat {
+        var x: CGFloat = 0
+        for board in model.boards {
+            if board.id == id { break }
+            x += (boardChipWidths[board.id] ?? 0) + Self.boardChipSpacing
+        }
+        return x
+    }
+
+    /// The horizontal offset that keeps the dragged chip under the pointer even
+    /// as its slot in the strip changes.
+    /// - Parameter id: The board's identifier.
+    /// - Returns: The offset for the dragged chip, or zero for every other chip.
+    private func boardDragOffset(for id: String) -> CGFloat {
+        guard let drag = boardDrag, drag.id == id else { return 0 }
+        return drag.startMinX + drag.translation - boardChipMinX(of: id)
+    }
+
+    /// Follows a board chip drag: the chip tracks the pointer, and each time one
+    /// of its edges passes the middle of a neighbour the two swap places.
+    /// - Parameters:
+    ///   - id: The dragged board's identifier.
+    ///   - translation: The pointer's horizontal movement since the drag started.
+    private func boardDragChanged(_ id: String, translation: CGFloat) {
+        if boardDrag?.id != id {
+            boardDrag = BoardDrag(id: id, startMinX: boardChipMinX(of: id), translation: 0)
+            NSCursor.closedHand.push()
+        }
+        boardDrag?.translation = translation
+        guard let drag = boardDrag, let width = boardChipWidths[id] else { return }
+        let minX = drag.startMinX + translation
+        let maxX = minX + width
+
+        // One neighbour at a time; a fast drag may pass several in one update.
+        for _ in model.boards {
+            guard let index = model.boards.firstIndex(where: { $0.id == id }) else { return }
+            if index + 1 < model.boards.count, maxX > boardChipMidX(at: index + 1) {
+                swapDraggedBoard(id, by: 1)
+            } else if index > 0, minX < boardChipMidX(at: index - 1) {
+                swapDraggedBoard(id, by: -1)
+            } else {
+                break
+            }
+        }
+    }
+
+    /// The horizontal middle of the chip at the given position in the strip.
+    /// - Parameter index: An index into `model.boards`.
+    /// - Returns: The chip's middle x position relative to the first chip.
+    private func boardChipMidX(at index: Int) -> CGFloat {
+        let board = model.boards[index]
+        return boardChipMinX(of: board.id) + (boardChipWidths[board.id] ?? 0) / 2
+    }
+
+    /// Moves the dragged board one place, animating the neighbour into the freed
+    /// slot, with a light haptic tap.
+    /// - Parameters:
+    ///   - id: The dragged board's identifier.
+    ///   - step: -1 to move left, 1 to move right.
+    private func swapDraggedBoard(_ id: String, by step: Int) {
+        withAnimation(.snappy(duration: 0.22)) { model.moveBoard(id, by: step) }
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+    }
+
+    /// Ends a board chip drag: the chip settles into its slot.
+    private func boardDragEnded() {
+        guard boardDrag != nil else { return }
+        NSCursor.pop()
+        withAnimation(.snappy(duration: 0.22)) { boardDrag = nil }
+    }
+
+    /// One board chip with its context menu and edit popover. The chip can be
+    /// dragged sideways to reorder the strip (see "Board reordering").
+    /// - Parameter board: The board the chip stands for.
+    /// - Returns: The configured chip.
+    private func boardChip(for board: Board) -> some View {
+        let isDragged = boardDrag?.id == board.id
+        return BoardChip(
+            title: board.name,
+            color: Color(hex: board.colorHex),
+            icon: nil,
+            isSelected: model.selectedBoardId == board.id,
+            onSelect: { model.selectedBoardId = board.id },
+            onDropItem: { id in model.assign(itemId: id, toBoard: board.id) },
+            isSecure: board.isSecure
+        )
+        .background(GeometryReader { proxy in
+            Color.clear.preference(key: BoardChipWidthKey.self, value: [board.id: proxy.size.width])
+        })
+        // The lifted look of the chip being dragged.
+        .background(.regularMaterial.opacity(isDragged ? 1 : 0), in: Capsule())
+        .scaleEffect(isDragged ? 1.06 : 1)
+        .shadow(color: .black.opacity(isDragged ? 0.3 : 0), radius: 6, y: 2)
+        .offset(x: boardDragOffset(for: board.id))
+        .zIndex(isDragged ? 1 : 0)
+        // The dragged chip follows the pointer directly: its slot changes and its
+        // offset must apply together, without the neighbours' slide animation.
+        .transaction { if isDragged { $0.animation = nil } }
+        .gesture(
+            // Global coordinates: the chip itself moves during the drag.
+            DragGesture(minimumDistance: 5, coordinateSpace: .global)
+                .onChanged { boardDragChanged(board.id, translation: $0.translation.width) }
+                .onEnded { _ in boardDragEnded() }
+        )
+        .contextMenu {
+            Button("Edit Board…") {
+                editingBoard = board
+            }
+            Divider()
+            Button("Move Left") {
+                withAnimation(.snappy) { model.moveBoard(board.id, by: -1) }
+            }
+            .disabled(!model.canMoveBoard(board.id, by: -1))
+            Button("Move Right") {
+                withAnimation(.snappy) { model.moveBoard(board.id, by: 1) }
+            }
+            .disabled(!model.canMoveBoard(board.id, by: 1))
+            Divider()
+            Button("Delete Board", role: .destructive) {
+                model.deleteBoard(board)
+            }
+        }
+        .popover(isPresented: Binding(
+            get: { editingBoard?.id == board.id },
+            set: { if !$0 { editingBoard = nil } }
+        ), arrowEdge: .bottom) {
+            BoardFormPopover(title: "Edit Board", submitLabel: "Save",
+                             initialName: board.name,
+                             initialColor: board.colorHex,
+                             initialSecure: board.isSecure) { name, colorHex, isSecure in
+                model.updateBoard(board, name: name, colorHex: colorHex,
+                                  isSecure: isSecure)
+                editingBoard = nil
             }
         }
     }

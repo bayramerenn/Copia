@@ -62,3 +62,6 @@ Sahip, değişmeyen içeriğin her gün yeniden yedeklenmesini sorguladı. 7 yed
 
 ## [2026-12-17] test | Ayarlar kısayolu ve değişiklik kontrolü sahipte doğrulandı
 Sahip, gerçek kurulumda panelde ⌘, ile Ayarlar'ın açıldığını ve "Back Up Now"ın değişiklik yokken yedek almayıp "Already up to date" dediğini doğruladı. Yeni Mac'e geri yükleme ve yalnızca bulutta duran yedekten geri yükleme testleri sahibin isteğiyle sonraya bırakıldı; [[durum]] ve [[acik-sorular]] sayfalarına not edildi. Bkz. [[yedekleme]], [[kendi-ayarlar-penceresi]].
+
+## [2026-12-18] duzeltme | Pano sıralaması kendi sürükleme hareketine taşındı
+Board çipleri ikinci sürüklemede yer değiştirmiyordu: SwiftUI önceki sürüklemenin veri sağlayıcısını yeniden kullanıyor, sürüklenen panonun kimliği bayatlıyordu. Apple'ın `reorderable()` API'si denendi ama iki çipin arasına denk getirmek zordu. Sahibin onayıyla sıralama macOS sürükle-bırakından çıkarılıp şeridin kendi hareket takibine (`DragGesture`) taşındı; çip imleçle kayıyor, komşunun ortasını geçince tek adım yer değiştiriyor. Sağ tık menüsüne "Move Left / Move Right" eklendi. Sahip uygulamada denedi. Bkz. [[pano-siralama]], [[panolar]].

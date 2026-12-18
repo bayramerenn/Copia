@@ -183,19 +183,36 @@ final class PanelViewModel {
         reload()
     }
 
-    /// Moves a board to the position of another board while a board chip is
-    /// dragged over it, and persists the new order right away so a cancelled
-    /// drag still leaves a consistent order.
+    /// Moves a board one or more places left (negative) or right (positive),
+    /// clamped to the ends, and persists the new order.
     /// - Parameters:
-    ///   - boardId: The identifier of the board being dragged.
-    ///   - targetId: The identifier of the board it is hovering over.
-    func moveBoard(_ boardId: String, onto targetId: String) {
-        guard boardId != targetId,
-              let from = boards.firstIndex(where: { $0.id == boardId }),
-              let to = boards.firstIndex(where: { $0.id == targetId }) else { return }
-        let board = boards.remove(at: from)
-        boards.insert(board, at: to)
-        logFailure("reorder boards") { try repository.reorderBoards(ids: boards.map(\.id)) }
+    ///   - boardId: The identifier of the board being moved.
+    ///   - offset: The signed number of places to move.
+    func moveBoard(_ boardId: String, by offset: Int) {
+        guard let from = boards.firstIndex(where: { $0.id == boardId }) else { return }
+        let to = min(max(from + offset, 0), boards.count - 1)
+        guard to != from else { return }
+        var reordered = boards
+        reordered.insert(reordered.remove(at: from), at: to)
+        applyBoardOrder(reordered)
+    }
+
+    /// Whether the board can move by the given offset without leaving the strip.
+    /// - Parameters:
+    ///   - boardId: The identifier of the board.
+    ///   - offset: The signed number of places to move.
+    /// - Returns: `true` if the move would change the board's position.
+    func canMoveBoard(_ boardId: String, by offset: Int) -> Bool {
+        guard let from = boards.firstIndex(where: { $0.id == boardId }) else { return false }
+        return boards.indices.contains(from + offset)
+    }
+
+    /// Shows a new board order and stores it; does nothing if it is unchanged.
+    /// - Parameter reordered: The boards in their new display order.
+    private func applyBoardOrder(_ reordered: [Board]) {
+        guard reordered.map(\.id) != boards.map(\.id) else { return }
+        boards = reordered
+        logFailure("reorder boards") { try repository.reorderBoards(ids: reordered.map(\.id)) }
     }
 
     /// Used by drag and drop to assign the item to a board.
