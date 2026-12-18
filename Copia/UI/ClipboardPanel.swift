@@ -122,6 +122,7 @@ final class PanelController {
         self.paster = paster
         self.monitor = monitor
         self.viewModel = PanelViewModel(repository: repository, vault: vault)
+        DragSession.startTracking()
 
         panel = ClipboardPanel(
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 260),

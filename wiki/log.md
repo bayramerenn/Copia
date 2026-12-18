@@ -71,3 +71,6 @@ Sahip yedeğin ne zaman alındığını sordu ve gün içinde eklenen bilginin b
 
 ## [2026-12-18] duzeltme | Veri kaybettiren silmeler güvenli hale getirildi
 Board'larda kalıcı bilgi tutulmaya başlayınca üç silme yolu riskli bulundu (Gemini incelemesiyle de doğrulandı). Sahibin seçimiyle paneldeki "Clear History…" artık onay soruyor ve yalnızca sabitlenmemiş, board'a atanmamış kartları siliyor; Ayarlar'daki "Keep pinned…" seçeneği board kartlarını da koruyor; düz ⌫ artık kart silmiyor, yalnızca ⌘⌫ siliyor. Sahip onay penceresini panelde gördü. Bkz. [[panel-ve-yapistirma]], [[panolar]], [[acik-sorular]].
+
+## [2026-12-18] duzeltme | Board şeridi genişledi, kart sürükleme düzeltildi
+Sahip board şeridinin dar kaldığını söyledi: şerit 400 pt ile sınırlıydı, artık çipler kadar genişliyor ve yer kalmayınca kaydırılıyor. Gemini'nin bulduğu "eski sürükleme kimliği" hatası düzeltilirken ilk deneme aynı kartın ikinci sürüklemesini bozdu (SwiftUI başlangıç kodunu yeniden çalıştırmıyor); kimlik artık fare basışında imlecin altındaki karttan alınıyor. Sahibin şikâyet ettiği "kopya imleçten uzakta" sorunu, kopyanın kartla aynı boyuta getirilmesiyle çözüldü. Claude ekranda arka arkaya ve aynı kartla sürüklemeyi denedi; test sırasında yanlış klasöre düşen bir test dosyası geri alındı. Bkz. [[panolar]].

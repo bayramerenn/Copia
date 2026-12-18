@@ -25,7 +25,9 @@ Pano, kullanıcının öğeleri gruplamak için açtığı renkli bir kategoridi
 ## Sürükle-bırak
 
 - Kart bir çipe bırakılınca o panoya atanır; "Clipboard History" çipine bırakmak atamayı kaldırır.
-- macOS sürüklemesi kimlik taşımadığı için sürüklenen öğenin kimliği `DragSession.draggedItemID` içinde tutulur (`Copia/UI/BoardChip.swift`). Panel dışından gelen sürükleme bu yüzden çipe bırakılamaz.
+- macOS sürüklemesi kimlik taşımadığı için sürüklenen öğenin kimliği `DragSession.draggedItemID` içinde tutulur (`Copia/UI/BoardChip.swift`). Kimlik her fare basışında yeniden belirlenir: Copia'da basılınca imlecin altındaki kart, başka uygulamada basılınca boş. Neden (2026-12-18): kimlik yalnızca sürükleme başlarken yazıldığında, dışarı bırakılan bir sürüklemeden kalıp sonraki ilgisiz bir bırakmada yanlış kartı panoya atayabiliyordu; SwiftUI de aynı kartın ikinci sürüklemesinde başlangıç kodunu çalıştırmayabiliyor, bu yüzden kimliği sürükleme başlangıcına bağlamak tekrar sürüklemeyi bozdu.
+- Sürüklerken görünen kopya kartla aynı boyuttadır; küçük sabit boyutlu kopya imleçten uzakta kalıyordu (2026-12-18).
+- Şerit, çipler sığdığı sürece onların genişliğinde durur; yer kalmayınca kısalır ve yana kaydırılır (2026-12-18'e kadar 400 pt ile sınırlıydı).
 - **Sıralama:** Pano çipleri macOS sürükle-bırakıyla değil, şeridin kendi hareket takibiyle sıralanır (`Copia/UI/PanelView.swift`, "Board reordering"). Tutulan çip imleçle kayar, komşusunun ortasını geçince onunla yer değiştirir; sıra her yer değiştirmede kaydedilir, bu yüzden sürükleme yarıda bırakılsa da tutarlı kalır. Sağ tık menüsünde "Move Left / Move Right" da var. "Clipboard History" çipi hep başta durur, sürüklenemez. Yeni pano şeridin sonuna eklenir. Karar: [[pano-siralama]].
 - Aynı sürükleme panelin dışına (başka uygulamaya) bırakılırsa içerik oraya yapıştırılır. Kilitli öğe dışarı **sürüklenemez** (boş sağlayıcı döner), ama panoya bırakılabilir.
 

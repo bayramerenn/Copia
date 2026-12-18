@@ -15,6 +15,8 @@ struct ClipCardView: View {
     private var shown: ClipItem { revealed?.item ?? item }
     /// Whether the content must stay hidden (locked and not revealed).
     private var isConcealed: Bool { item.isLocked && revealed == nil }
+    /// The card's current height, measured so the drag preview can match the card.
+    @State private var cardHeight: CGFloat = 240
 
     /// Builds the card with a colored header, type-specific content, optional footer, and drag support.
     var body: some View {
@@ -28,6 +30,7 @@ struct ClipCardView: View {
         }
         .frame(width: 240)
         .frame(maxHeight: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
         .background(Color(nsColor: .windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(
@@ -36,16 +39,30 @@ struct ClipCardView: View {
                         lineWidth: isSelected ? 3 : 1)
         )
         .shadow(color: .black.opacity(0.15), radius: 6, y: 3)
+        .onHover { inside in
+            // Lets a mouse press know which card it lands on (see DragSession).
+            if inside {
+                DragSession.hoveredItemID = item.id
+            } else if DragSession.hoveredItemID == item.id {
+                DragSession.hoveredItemID = nil
+            }
+        }
         .onDrag {
             dragItemProvider()
         } preview: {
-            // Fixed-size preview; without one, SwiftUI shrinks the card.
+            // Same size as the card: the preview then covers the card exactly and
+            // stays under the pointer where the card was grabbed. Without an explicit
+            // preview SwiftUI shrinks the card; a smaller fixed size drifted away
+            // from the pointer.
             VStack(spacing: 0) {
                 header
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if item.kind != .image {
+                    footer
+                }
             }
-            .frame(width: 160, height: 160)
+            .frame(width: 240, height: cardHeight)
             .background(Color(nsColor: .windowBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: 16))
         }

@@ -121,6 +121,14 @@ struct PanelView: View {
     /// The board whose edit popover is currently presented, or nil when none is open.
     @State private var editingBoard: Board?
 
+    /// The natural width of the board chips laid out in one row, or `.infinity`
+    /// until the chips have been measured.
+    private var boardStripContentWidth: CGFloat {
+        let widths = model.boards.compactMap { boardChipWidths[$0.id] }
+        guard !widths.isEmpty, widths.count == model.boards.count else { return .infinity }
+        return widths.reduce(0, +) + Self.boardChipSpacing * CGFloat(widths.count - 1)
+    }
+
     /// The row of board (category) chips, including the built-in Clipboard
     /// History chip and a button to create a new board.
     private var boardChips: some View {
@@ -141,8 +149,9 @@ struct PanelView: View {
                 }
                 .onPreferenceChange(BoardChipWidthKey.self) { boardChipWidths = $0 }
             }
-            .frame(maxWidth: 400)
-            .fixedSize(horizontal: true, vertical: false)
+            // As wide as its chips while they fit; once the header runs out of room
+            // the strip shrinks to the space left and scrolls.
+            .frame(maxWidth: boardStripContentWidth)
 
             Button {
                 showNewBoardPopover = true

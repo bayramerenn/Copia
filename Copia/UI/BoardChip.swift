@@ -3,10 +3,44 @@ import UniformTypeIdentifiers
 
 /// Carries the identity of the card drag in progress within the panel; because
 /// the pasteboard type is dynamic and not recognized, the identity is shared here.
+///
+/// The id is set on every mouse press: to the card under the pointer for a press
+/// inside Copia, and to nil for a press in another app. Every drag starts with a
+/// press, so the id always belongs to the drag in progress. Two simpler options
+/// failed: SwiftUI gives no callback when a drag ends outside the panel, so an id
+/// set only when a drag starts could outlive it and be picked up by a later,
+/// unrelated drop; and SwiftUI may reuse a card's earlier drag provider without
+/// running `onDrag` again, so the drag start cannot reliably set the id either.
 @MainActor
 enum DragSession {
     /// Identifier of the clip item currently being dragged within the panel, or nil when no drag is active.
     static var draggedItemID: String?
+
+    /// Identifier of the card under the pointer, kept current by the cards' hover
+    /// handlers; nil when the pointer is over no card.
+    static var hoveredItemID: String?
+
+    /// Event monitors that clear `draggedItemID`; installed once by `startTracking()`.
+    private static var monitors: [Any] = []
+
+    /// Installs monitors that reset the dragged card on every mouse press: to the
+    /// hovered card for a press in Copia, to nil for a press in another app. Mouse
+    /// monitors need no Accessibility permission. Calling it again does nothing.
+    static func startTracking() {
+        guard monitors.isEmpty else { return }
+        let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { event in
+            draggedItemID = hoveredItemID
+            return event
+        }) {
+            monitors.append(local)
+        }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { _ in
+            MainActor.assumeIsolated { draggedItemID = nil }
+        }) {
+            monitors.append(global)
+        }
+    }
 }
 
 /// A single category tab in the header strip. Clicking it filters; dropping
