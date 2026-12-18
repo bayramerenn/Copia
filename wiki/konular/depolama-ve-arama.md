@@ -2,7 +2,7 @@
 amac: Kopyalanan öğelerin nerede, nasıl saklandığını, nasıl arandığını ve ne zaman silindiğini özetler.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-18
 ---
 
 # Depolama ve arama
@@ -46,6 +46,6 @@ guncelleme: 2026-12-17
 
 - Blob yolu her zaman göreli tutulmalı; mutlak yol yazarsanız kullanıcı adı/dizin değişince bozulur.
 - Bir kaydı silen her yol blob'unu da silmeli; aksi halde `blobs/` klasöründe yetim dosya birikir.
-- "Geçmişi sil" (`deleteAll`) saklama temizliğinden farklıdır: pano öğelerini korumaz. Ayrıntı: [[panolar]].
+- "Geçmişi sil" (`deleteAll`) iki türlüdür: biri saklama temizliği gibi sabitlenmiş ve pano öğelerini korur, diğeri (yalnızca Ayarlar'da) her şeyi siler. Ayrıntı: [[panolar]].
 
 **İlgili sayfalar:** [[mimari]], [[pano-yakalama]], [[panolar]], [[kilitli-ogeler]], [[gizlilik]], [[fts5-arama]], [[blob-deposu]], [[sonsuz-gecmis]], [[pano-ogeleri-korunur]]

@@ -2,7 +2,7 @@
 amac: Yüzen panelin nasıl açıldığını, klavyeyle nasıl yönetildiğini ve seçilen öğenin önceki uygulamaya nasıl yapıştırıldığını açıklar.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-18
 ---
 
 # Panel ve yapıştırma
@@ -38,8 +38,9 @@ Kilitli öğeler çözülmüş içerikle ve "gizli" işaretiyle yazılır, isten
 
 SwiftUI bazı tuşları yuttuğu için tuşlar `ClipboardPanel.sendEvent` içinde, SwiftUI'ye ulaşmadan yakalanır (oklar/Tab gezinme, Return yapıştır, Esc, ⌘ kısayolları). Geri kalan her tuş arama alanına akar; bu yüzden panelde yazmaya başlamak doğrudan arar.
 
-- **Kural:** Bir açılır pencere (popover), yeniden adlandırma ya da düzenleyici açıkken tuşlar dokunulmadan geçer (`isModalOpen` / `editingItem`). Yeni bir popover eklerken `isModalOpen`'ı ayarlamayı unutmayın; yoksa ⌫ bir kartı siler.
-- ⌫ sırası: önce arama metni, sonra son filtre etiketi, en son seçili kart. Boş aramada ⌫ kartı onaysız siler.
+- **Kural:** Bir açılır pencere (popover), yeniden adlandırma ya da düzenleyici açıkken tuşlar dokunulmadan geçer (`isModalOpen` / `editingItem`). Yeni bir popover ya da onay penceresi eklerken `isModalOpen`'ı ayarlamayı unutmayın; yoksa tuşlar panele gider.
+- ⌫ önce arama metnini, o boşsa son filtre etiketini siler; **kart silmez**. Kartı yalnızca ⌘⌫ siler. Neden: boş aramada yanlışlıkla basılan ⌫ kartı onaysız siliyordu, board'larda kalıcı bilgi tutulunca risk büyüdü (2026-12-18).
+- Paneldeki "Clear History…" önce onay sorar ve yalnızca sabitlenmemiş, board'a atanmamış kartları siler.
 - Esc: önce aramayı ve filtreleri temizler, boşsa paneli kapatır.
 
 ## Arama etiketleri ve kartlar

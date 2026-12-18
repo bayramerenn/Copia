@@ -1,7 +1,7 @@
 ---
 amac: "Nerede kaldık?" sorusunun cevabı; projenin şu anki aşaması, bitenler ve sıradaki işler.
 tur: durum
-guncelleme: 2026-12-17
+guncelleme: 2026-12-18
 ---
 # Nerede kaldık?
 
@@ -23,6 +23,7 @@ guncelleme: 2026-12-17
 - Ayarlar penceresi artık her zaman önde ve o anki masaüstü alanında açılıyor; panelde ⌘, çalışıyor (2026-12-17). [[kendi-ayarlar-penceresi]]
 - Kilitli kartlar yedeğe Touch ID'siz giriyor: kilitlenirken yedek parolasıyla açılan ikinci bir şifreli kopya tutuluyor (2026-12-17). Sahibin kilitli kartının kopyası hazırlandı, "Back Up Now" Touch ID istemeden çalıştı. [[yedekleme]]
 - Son yedekten beri değişiklik yoksa yeni yedek alınmıyor (2026-12-17). [[yedekleme]]
+- Silmeler güvenli hale geldi: paneldeki "Clear History" onay soruyor ve sabitlenmiş/board kartlarını koruyor, Ayarlar'daki "Keep pinned…" board kartlarını da koruyor, düz ⌫ artık kart silmiyor (yalnızca ⌘⌫) (2026-12-18). [[panel-ve-yapistirma]], [[panolar]]
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 
@@ -32,7 +33,7 @@ guncelleme: 2026-12-17
 
 - **Ertelenen yedek testleri (sahip "sonra yaparız" dedi, 2026-12-17):** (1) yeni bir Mac'te ya da ikinci bir kullanıcı hesabında geri yükleme; yedek parolası ve escrow anahtarının oraya kendiliğinden kurulduğunu görmek, (2) iCloud'un yalnızca bulutta tuttuğu bir yedek dosyasından geri yükleme. [[yedekleme]], [[acik-sorular]]
 
-- [[acik-sorular]] → "Koddaki riskler": özellikle onaysız "Clear History", kilitlemede içerik kaybı ve kasa anahtarının sessizce yeniden üretilmesi. Hangilerinin düzeltileceğine sen karar ver.
+- [[acik-sorular]] → "Koddaki riskler": özellikle kilitlemede içerik kaybı ve kasa anahtarının sessizce yeniden üretilmesi. Hangilerinin düzeltileceğine sen karar ver.
 - README'yi güncellemek. Kısayol tablosunda ⌘L (kilitle) ve ⌘R (başlık) yok. "Old items are pruned automatically" cümlesi yeni varsayılanla ([[sonsuz-gecmis]]) ve pano korumasıyla ([[pano-ogeleri-korunur]]) uyuşmuyor.
 - CONTRIBUTING'deki proje düzeni listesini güncellemek. 829be9c ile gelen `Copia/Security` klasörü orada yok.
 - Uygulama ikon setinde ad sonu " 1" olan kopya PNG dosyaları duruyor (`Copia/Assets.xcassets/AppIcon.appiconset/`). Temizlik gerekebilir.

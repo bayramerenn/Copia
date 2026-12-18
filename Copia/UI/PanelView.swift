@@ -41,6 +41,8 @@ struct PanelView: View {
 
     /// Whether the filter popover is currently presented.
     @State private var showFilterPopover = false
+    /// Whether the "Clear History" confirmation dialog is shown.
+    @State private var showClearConfirm = false
     /// Whether the search bar has been manually expanded to its wide form.
     @State private var searchExpanded = false
 
@@ -380,8 +382,8 @@ struct PanelView: View {
 
             Divider()
 
-            Button("Clear History", role: .destructive) {
-                model.clearHistory()
+            Button("Clear History…", role: .destructive) {
+                showClearConfirm = true
             }
 
             Divider()
@@ -399,6 +401,19 @@ struct PanelView: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .confirmationDialog("Clear clipboard history?", isPresented: $showClearConfirm,
+                            titleVisibility: .visible) {
+            Button("Clear History", role: .destructive) {
+                model.clearHistory()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Pinned items and items on boards are kept. This cannot be undone.")
+        }
+        .onChange(of: showClearConfirm) { _, isOpen in
+            // The panel's keyboard shortcuts are disabled while the dialog is open.
+            model.isModalOpen = isOpen
+        }
     }
 
     // MARK: Window drag area

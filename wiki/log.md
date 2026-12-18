@@ -68,3 +68,6 @@ Board çipleri ikinci sürüklemede yer değiştirmiyordu: SwiftUI önceki sür�
 
 ## [2026-12-18] karar | Yedek 6 saatte bir alınıyor, eski yedekler seyreltiliyor
 Sahip yedeğin ne zaman alındığını sordu ve gün içinde eklenen bilginin bir sonraki güne kadar yedeksiz kaldığını gördü. Otomatik yedek aralığı 24 saatten 6 saate indi, kontrol saatte bir yapılıyor. Düz 7 yedek sınırı bu sıklıkta iki güne inecekti, 28 yedek de fazla bulundu; artık son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. Silme mantığı örnek dosya adlarıyla ayrı bir betikte denendi; kurulan sürüm hemen bir yedek aldı. Bkz. [[yedekleme]], [[sifreli-icloud-yedek]].
+
+## [2026-12-18] duzeltme | Veri kaybettiren silmeler güvenli hale getirildi
+Board'larda kalıcı bilgi tutulmaya başlayınca üç silme yolu riskli bulundu (Gemini incelemesiyle de doğrulandı). Sahibin seçimiyle paneldeki "Clear History…" artık onay soruyor ve yalnızca sabitlenmemiş, board'a atanmamış kartları siliyor; Ayarlar'daki "Keep pinned…" seçeneği board kartlarını da koruyor; düz ⌫ artık kart silmiyor, yalnızca ⌘⌫ siliyor. Sahip onay penceresini panelde gördü. Bkz. [[panel-ve-yapistirma]], [[panolar]], [[acik-sorular]].

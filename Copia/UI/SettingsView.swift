@@ -149,11 +149,11 @@ struct GeneralSettingsView: View {
         .formStyle(.grouped)
         .confirmationDialog("Erase all clipboard history? This cannot be undone.",
                             isPresented: $showEraseConfirm, titleVisibility: .visible) {
-            Button("Keep pinned, erase the rest", role: .destructive) {
-                eraseHistory(includingPinned: false)
+            Button("Keep pinned and board items, erase the rest", role: .destructive) {
+                eraseHistory(includingKept: false)
             }
-            Button("Erase everything, including pinned", role: .destructive) {
-                eraseHistory(includingPinned: true)
+            Button("Erase everything, including pinned and board items", role: .destructive) {
+                eraseHistory(includingKept: true)
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -164,10 +164,10 @@ struct GeneralSettingsView: View {
         AXIsProcessTrusted()
     }
 
-    /// Erases history (optionally including pinned) and refreshes an open panel.
-    /// - Parameter includingPinned: Whether pinned items are also removed.
-    private func eraseHistory(includingPinned: Bool) {
-        try? AppEnvironment.shared.repository?.deleteAll(includingPinned: includingPinned)
+    /// Erases history and refreshes an open panel.
+    /// - Parameter includingKept: Whether pinned and board items are also removed.
+    private func eraseHistory(includingKept: Bool) {
+        try? AppEnvironment.shared.repository?.deleteAll(includingKept: includingKept)
         AppEnvironment.shared.notifyHistoryChanged()
     }
 }

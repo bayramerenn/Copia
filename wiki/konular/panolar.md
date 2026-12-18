@@ -39,7 +39,7 @@ Pano, kullanıcının öğeleri gruplamak için açtığı renkli bir kategoridi
 ## Saklama süresiyle ilişki
 
 - Otomatik temizlik bir panoya atanmış öğeye **dokunmaz**; sabitlenmiş öğeler gibi kalıcıdır. Karar: [[pano-ogeleri-korunur]].
-- Dikkat: "Geçmişi sil" işlemleri farklı davranır. Ayarlardaki "Keep pinned, erase the rest" sadece sabitlenenleri korur, **pano öğelerini siler**. Paneldeki "Clear History" menüsü onay sormadan her şeyi (sabitlenen, pano ve kilitli öğeler dahil) siler. Panolar boş olarak kalır.
+- "Geçmişi sil" de pano öğelerini korur: paneldeki "Clear History…" (onay sorar) ve Ayarlar'daki "Keep pinned and board items, erase the rest" sabitlenmiş ve panodaki kartlara dokunmaz. Yalnızca Ayarlar'daki "Erase everything…" pano kartlarını da siler; panolar boş olarak kalır. 2026-12-18'e kadar iki silme de pano öğelerini siliyordu.
 
 ## Arama ve filtre
 

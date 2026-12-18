@@ -66,15 +66,15 @@ final class ClipboardPanel: NSPanel {
                 }
                 return
             case 51, 117:
-                // ⌫ priority: text → last token → selected item. ⌘⌫ always deletes the item.
+                // Only ⌘⌫ deletes the selected item. A plain ⌫ edits the search text or,
+                // when that is empty, removes the last filter token; it never deletes a
+                // card, so a stray key press cannot lose data.
                 if hasCommand {
                     viewModel.deleteSelected()
                     return
                 }
                 if viewModel.searchText.isEmpty {
-                    if viewModel.filters.isEmpty {
-                        viewModel.deleteSelected()
-                    } else {
+                    if !viewModel.filters.isEmpty {
                         viewModel.removeLastFilter()
                     }
                     return

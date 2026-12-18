@@ -312,11 +312,11 @@ final class PanelViewModel {
         selectedIndex = min(selectedIndex, max(items.count - 1, 0))
     }
 
-    /// Clears the entire clipboard history, removing all captured items
-    /// (and their blob files) while keeping the user's boards intact.
+    /// Clears the clipboard history: removes every item that is neither pinned nor
+    /// assigned to a board (and its blob files), then reloads the list.
     func clearHistory() {
-        try? repository.deleteAll()
-        items.removeAll()
+        try? repository.deleteAll(includingKept: false)
+        reload()
         selectedIndex = 0
     }
 

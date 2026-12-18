@@ -67,19 +67,18 @@ nonisolated final class ClipRepository: Sendable {
     }
 
     /// Deletes clipboard items and removes their on-disk blob files.
-    /// Boards are left intact; only the captured items are cleared.
-    /// - Parameter includingPinned: When `false`, pinned items are kept.
+    /// Boards themselves are left intact; only the captured items are cleared.
+    /// - Parameter includingKept: When `false`, pinned items and items assigned to a
+    ///   board are kept, matching what automatic pruning keeps; when `true`, every
+    ///   item is deleted.
     /// - Throws: A database error if the delete cannot be performed.
-    func deleteAll(includingPinned: Bool = true) throws {
+    func deleteAll(includingKept: Bool) throws {
         let removed: [ClipItem] = try queue.write { db in
-            let toRemove = includingPinned
-                ? try ClipItem.fetchAll(db)
-                : try ClipItem.filter(Column("isPinned") == false).fetchAll(db)
-            if includingPinned {
-                try ClipItem.deleteAll(db)
-            } else {
-                _ = try ClipItem.filter(Column("isPinned") == false).deleteAll(db)
-            }
+            let request = includingKept
+                ? ClipItem.all()
+                : ClipItem.filter(Column("isPinned") == false && Column("boardId") == nil)
+            let toRemove = try request.fetchAll(db)
+            _ = try request.deleteAll(db)
             return toRemove
         }
         removeBlobs(of: removed)
