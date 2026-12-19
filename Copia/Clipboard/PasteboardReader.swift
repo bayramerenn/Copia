@@ -25,13 +25,40 @@ nonisolated struct PasteboardReader {
         self.blobStore = blobStore
     }
 
-    /// Reads the current pasteboard content and builds a `ClipItem`.
+    /// The raw content of one copy, read from the pasteboard quickly so the slow
+    /// work (hashing, image conversion, writing files) can run off the main thread.
+    struct Snapshot: Sendable {
+        /// The copied content, in the kind chosen by `snapshot(from:sourceApp:)`.
+        enum Payload: Sendable {
+            /// Copied files, as absolute paths.
+            case files([String])
+            /// Rich text: the RTF or HTML bytes, their file extension, and the plain text.
+            case rich(data: Data, fileExtension: String, plain: String?)
+            /// Plain text, possibly a URL.
+            case text(String)
+            /// Image bytes as found on the pasteboard (PNG or TIFF).
+            case image(Data)
+        }
+        /// The copied content.
+        let payload: Payload
+        /// Bundle identifier of the app that was in front when the copy was seen.
+        let sourceAppId: String?
+        /// Display name of that app.
+        let sourceAppName: String?
+        /// When the copy was seen.
+        let date: Date
+    }
+
+    /// Reads the current pasteboard content without processing it. Cheap enough for
+    /// the main thread: only raw bytes are copied.
     /// - Parameters:
     ///   - pasteboard: The pasteboard to read from.
     ///   - sourceApp: The frontmost application at the moment of copying.
-    /// - Returns: A populated `ClipItem`, or `nil` if the content is concealed or empty.
-    func read(from pasteboard: NSPasteboard,
-              sourceApp: NSRunningApplication?) -> ClipItem? {
+    /// - Returns: The raw content, or `nil` if it is empty, from an ignored app, or
+    ///   marked concealed, transient or auto-generated.
+    @MainActor
+    func snapshot(from pasteboard: NSPasteboard,
+                  sourceApp: NSRunningApplication?) -> Snapshot? {
         guard let types = pasteboard.types, !types.isEmpty else { return nil }
 
         // Privacy settings: skip ignored apps and concealed or transient content.
@@ -44,54 +71,74 @@ nonisolated struct PasteboardReader {
             return nil
         }
 
-        let now = Date()
+        // Priority order: file > rich text > URL > plain text > image.
+        // Image comes last: some apps (e.g. JetBrains) also attach an image
+        // representation to text copies; the image should not be stored when text is present.
+        let payload: Snapshot.Payload
+        if types.contains(.fileURL),
+           let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL],
+           !urls.isEmpty {
+            payload = .files(urls.map(\.path))
+        } else if let rtf = pasteboard.data(forType: .rtf) ?? pasteboard.data(forType: .html) {
+            payload = .rich(data: rtf, fileExtension: types.contains(.rtf) ? "rtf" : "html",
+                            plain: pasteboard.string(forType: .string))
+        } else if let string = pasteboard.string(forType: .string), !string.isEmpty {
+            payload = .text(string)
+        } else if let imageData = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff) {
+            payload = .image(imageData)
+        } else {
+            return nil
+        }
+        return Snapshot(payload: payload,
+                        sourceAppId: sourceApp?.bundleIdentifier,
+                        sourceAppName: sourceApp?.localizedName,
+                        date: Date())
+    }
+
+    /// Builds a `ClipItem` from a snapshot: hashes the content, converts images to
+    /// PNG and writes large payloads to the blob store. Slow for big images, so it
+    /// is meant to run off the main thread.
+    /// - Parameter snapshot: The raw content read by `snapshot(from:sourceApp:)`.
+    /// - Returns: A populated `ClipItem`, or `nil` if an image cannot be decoded or stored.
+    func makeItem(from snapshot: Snapshot) -> ClipItem? {
         var item = ClipItem(
             id: UUID().uuidString,
             kind: .text,
             textContent: nil,
             blobPath: nil,
             previewText: nil,
-            sourceAppId: sourceApp?.bundleIdentifier,
-            sourceAppName: sourceApp?.localizedName,
+            sourceAppId: snapshot.sourceAppId,
+            sourceAppName: snapshot.sourceAppName,
             contentHash: "",
             isPinned: false,
-            createdAt: now,
-            lastUsedAt: now
+            createdAt: snapshot.date,
+            lastUsedAt: snapshot.date
         )
 
-        // Priority order: file > rich text > URL > plain text > image.
-        // Image comes last: some apps (e.g. JetBrains) also attach an image
-        // representation to text copies; the image should not be stored when text is present.
-        if types.contains(.fileURL),
-           let urls = pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL],
-           !urls.isEmpty {
-            let paths = urls.map(\.path).joined(separator: "\n")
+        switch snapshot.payload {
+        case .files(let paths):
+            let joined = paths.joined(separator: "\n")
             item.kind = .file
-            item.textContent = paths
-            item.previewText = urls.map(\.lastPathComponent).joined(separator: ", ")
-            item.contentHash = Self.hash(Data(paths.utf8))
-            return item
-        }
+            item.textContent = joined
+            item.previewText = paths.map { URL(fileURLWithPath: $0).lastPathComponent }
+                .joined(separator: ", ")
+            item.contentHash = Self.hash(Data(joined.utf8))
 
-        if let rtf = pasteboard.data(forType: .rtf) ?? pasteboard.data(forType: .html) {
-            let plain = pasteboard.string(forType: .string)
+        case .rich(let data, let fileExtension, let plain):
             item.kind = .rich
             item.textContent = plain
-            item.blobPath = try? blobStore.save(rtf, fileExtension: types.contains(.rtf) ? "rtf" : "html")
+            item.blobPath = try? blobStore.save(data, fileExtension: fileExtension)
             item.previewText = plain.map(Self.preview)
-            item.contentHash = Self.hash(Data((plain ?? "").utf8).isEmpty ? rtf : Data((plain ?? "").utf8))
-            return item
-        }
+            let plainData = Data((plain ?? "").utf8)
+            item.contentHash = Self.hash(plainData.isEmpty ? data : plainData)
 
-        if let string = pasteboard.string(forType: .string), !string.isEmpty {
+        case .text(let string):
             item.textContent = string
             item.previewText = Self.preview(string)
             item.contentHash = Self.hash(Data(string.utf8))
             item.kind = Self.looksLikeURL(string) ? .url : .text
-            return item
-        }
 
-        if let imageData = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff) {
+        case .image(let imageData):
             // Blobs are always PNG (Paster writes them back as .png), so convert TIFF first.
             guard let pngData = Self.pngData(from: imageData),
                   let path = try? blobStore.save(pngData, fileExtension: "png") else { return nil }
@@ -99,10 +146,8 @@ nonisolated struct PasteboardReader {
             item.blobPath = path
             item.previewText = "Image"
             item.contentHash = Self.hash(imageData)
-            return item
         }
-
-        return nil
+        return item
     }
 
     /// Builds a short preview string from text, trimming whitespace and capping at 300 characters.

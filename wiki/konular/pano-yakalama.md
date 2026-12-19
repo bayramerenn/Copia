@@ -2,7 +2,7 @@
 amac: Kopyalanan içeriğin nasıl fark edildiğini, hangi türe çevrildiğini ve neyin bilerek atlandığını açıklar.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-19
+guncelleme: 2026-12-20
 ---
 
 # Pano yakalama
@@ -49,3 +49,5 @@ Tekrarları ayıklamak için her öğeye içerikten SHA-256 `contentHash` hesapl
 - Okuma, PNG çevirimi ve blob yazımı ana iş parçacığında (zamanlayıcı içinde) yapılır. Çok büyük görsellerde kısa takılma olabilir.
 
 **İlgili sayfalar:** [[mimari]] · [[panel-ve-yapistirma]] · [[depolama-ve-arama]] · [[gizlilik]] · [[kilitli-ogeler]] · [[changecount-yoklama]]
+
+**İş bölümü (2026-12-20):** Yoklama ana thread'de panodan yalnızca ham veriyi okur (`PasteboardReader.snapshot`); özet (SHA-256), TIFF→PNG çevirme, blob ve veritabanı yazımı `ClipboardMonitor`'ün seri `Copia.capture` kuyruğunda yapılır (`makeItem`), böylece kopyalar sırasını korur. Önceden hepsi ana thread'deydi; 6000 px'lik bir TIFF'in PNG'ye çevrilmesi tek başına 1,3 sn sürüyor ve arayüzü donduruyordu. Gizlilik kontrolleri (yok sayılan uygulamalar, gizli içerik işaretleri) hâlâ ham veri okunmadan önce yapılır.

@@ -119,3 +119,6 @@ Copia ilk açılışta kendini sormadan giriş öğesi yapıyordu. Sahip "ilk a�
 
 ## [2026-12-20] duzeltme | Açılış başarısız olunca uyarı ve çıkış
 Açılış hatası yalnızca loglanıyordu; Copia çalışıyor görünüp hiçbir şey kaydetmiyordu. Artık uyarı gösterip kapanıyor. Veri klasörünün yerine dosya konan sahte bir ana klasörde denendi; uygulamanın uyarıyı gösterip beklediği süreç durumundan doğrulandı, ekran görüntüsü alınmadı. Bu testte sahip sık izin isteklerinden rahatsız oldu: her test kopyası ayrı kimlik aldığı için izin yeniden soruluyordu; bundan sonra tek bir sabit test kimliği kullanılacak. Bkz. [[mimari]].
+
+## [2026-12-20] duzeltme | Büyük görsel kopyalanınca donma giderildi
+Yakalama tüm işi ana thread'de yapıyordu. Panodan ham veri okuma ana thread'de kaldı; özet, PNG çevirme ve dosya/veritabanı yazımı seri bir arka plan kuyruğuna taşındı. Sabit test kimliğiyle sahte ana klasörde denendi: metin, dosya, zengin metin ve 113 MB'lık TIFF doğru sırayla kaydedildi, TIFF PNG'ye çevrildi; işleme sırasında ana thread örneklerin tamamında boştaydı. Ekran kontrolü istenmedi. Bkz. [[pano-yakalama]].

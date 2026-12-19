@@ -13,6 +13,9 @@ final class ClipboardMonitor: NSObject {
     private var timer: Timer?
     /// The last observed pasteboard change count, used to detect changes.
     private var lastChangeCount: Int
+    /// Serial queue that turns captured snapshots into stored items off the main
+    /// thread, one at a time and in capture order.
+    private let processingQueue = DispatchQueue(label: "Copia.capture", qos: .userInitiated)
 
     /// Marks the app's own pasteboard write as already seen so it is not re-captured,
     /// while still catching the next genuine copy.
@@ -57,7 +60,8 @@ final class ClipboardMonitor: NSObject {
         timer = nil
     }
 
-    /// Polling step: if the change count advanced, reads the new pasteboard item and inserts it.
+    /// Polling step: if the change count advanced, reads the new pasteboard content
+    /// on the main thread and stores it on `processingQueue`.
     @objc private func tick() {
         let pasteboard = NSPasteboard.general
         let count = pasteboard.changeCount
@@ -65,13 +69,21 @@ final class ClipboardMonitor: NSObject {
         lastChangeCount = count
 
         let sourceApp = NSWorkspace.shared.frontmostApplication
-        guard let item = reader.read(from: pasteboard, sourceApp: sourceApp) else { return }
+        guard let snapshot = reader.snapshot(from: pasteboard, sourceApp: sourceApp) else { return }
 
-        do {
-            try repository.insert(item)
-            onNewItem?()
-        } catch {
-            NSLog("Copia: failed to save pasteboard item: \(error)")
+        // Hashing, image conversion and file and database writes can take a
+        // noticeable time for a large image; doing them here froze the UI. The
+        // serial queue keeps copies in the order they were made.
+        let reader = reader
+        let repository = repository
+        processingQueue.async { [weak self] in
+            guard let item = reader.makeItem(from: snapshot) else { return }
+            do {
+                try repository.insert(item)
+                DispatchQueue.main.async { self?.onNewItem?() }
+            } catch {
+                NSLog("Copia: failed to save pasteboard item: \(error)")
+            }
         }
     }
 }
