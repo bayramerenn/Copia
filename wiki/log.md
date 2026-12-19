@@ -86,3 +86,6 @@ Gemini incelemesinde de çıkan risk: `vault-public` okunamazsa Copia yeni anaht
 
 ## [2026-12-19] duzeltme | Kilitleme ve açma hataları artık panelde görünüyor
 Kilitleme başarısız olunca kart kilitsiz kalıyor ama yalnızca sistem günlüğüne yazılıyordu; sahip güvenli bir panoya bıraktığı şifreyi kilitli sanabilirdi. Sahibin onayıyla panelin üstüne birkaç saniye duran kırmızı bir uyarı satırı eklendi: tek kart kilitleme, güvenli panoya bırakma, panoyu güvenli yapma, kilidi kaldırma ve açılamayan kilitli kartlar için. Sahte bir ana klasörde anahtar okunamaz yapılarak denendi: uyarı çıktı, kart kilitsiz kaldı, anahtar dosyası değişmedi. Açılamayan kart uyarısı Touch ID gerektirdiği için denenmedi. Bkz. [[kilitli-ogeler]], [[acik-sorular]].
+
+## [2026-12-19] is | Kaydırdıkça yükleme ve kart sayacı
+Panel en fazla 50 kart gösteriyordu (Gemini incelemesinde çıktı); sahibin 116 kartının yarısından fazlasına kaydırarak ulaşılamıyordu. Sahibin seçimiyle liste 50'lik sayfalarla, sona yaklaşınca yükleniyor; sahibin isteğiyle üst şeride görünümün toplamını gösteren bir sayaç eklendi. Claude ekranda listenin sonuna kadar kaydırıp en eski kartları ve arama sayacını gördü; pano sayacını sahip doğruladı. Bkz. [[panel-ve-yapistirma]].

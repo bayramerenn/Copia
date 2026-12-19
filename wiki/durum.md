@@ -26,6 +26,7 @@ guncelleme: 2026-12-18
 - Silmeler güvenli hale geldi: paneldeki "Clear History" onay soruyor ve sabitlenmiş/board kartlarını koruyor, Ayarlar'daki "Keep pinned…" board kartlarını da koruyor, düz ⌫ artık kart silmiyor (yalnızca ⌘⌫) (2026-12-18). [[panel-ve-yapistirma]], [[panolar]]
 - Kartı board'a sürükleme düzeltildi: eski bir sürüklemeden kalan kart yanlış board'a atanamıyor, aynı kart tekrar tekrar sürüklenebiliyor, sürüklerken imlecin altında küçük bir kart görünüyor ve çipleri kapatmıyor, geniş resimli bir kart artık yanındaki kartların tıklamalarını çalmıyor; board şeridi panel genişliğince açılıyor (2026-12-18, Claude ekranda denedi). [[panolar]]
 - Kasa anahtarı artık sessizce yeniden üretilmiyor: açık anahtar dosyası kaybolursa gizli anahtardan geri çıkarılıyor, gizli anahtar okunamazsa kilitleme hata veriyor ve panelde uyarı çıkıyor; açılamayan kilitli kart da uyarı veriyor (2026-12-19). [[kilitli-ogeler]]
+- Panel artık 50 kartta kesilmiyor, kaydırdıkça eski kartlar yükleniyor; üst şeritte toplam kart/sonuç sayısı görünüyor (2026-12-19, sahip denedi). [[panel-ve-yapistirma]]
 - Panelde fare tekerleğiyle kartlar yana kayıyor; Logitech'in yumuşak kaydırmasında da çalışıyor (2026-12-19, sahip denedi). [[panel-ve-yapistirma]]
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]

@@ -20,6 +20,7 @@ struct PanelView: View {
                     searchBar
                     boardChips
                     Spacer(minLength: 0)
+                    itemCount
                     lockButton
                     moreMenu
                 }
@@ -431,6 +432,26 @@ struct PanelView: View {
         }
     }
 
+    // MARK: Item count
+
+    /// The number of items in the current view (board, search and filters),
+    /// counting pages not loaded yet. Hidden when the list is empty.
+    @ViewBuilder
+    private var itemCount: some View {
+        if model.totalCount > 0 {
+            let isSearch = !model.searchText.trimmingCharacters(in: .whitespaces).isEmpty
+                || !model.filters.isEmpty
+            let noun = isSearch
+                ? (model.totalCount == 1 ? "result" : "results")
+                : (model.totalCount == 1 ? "item" : "items")
+            Text("\(model.totalCount) \(noun)")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .fixedSize()
+        }
+    }
+
     // MARK: Error banner
 
     /// A red bar at the top of the card area for failures the user must notice,
@@ -496,6 +517,7 @@ struct PanelView: View {
                             ClipCardView(item: item, isSelected: index == model.selectedIndex,
                                          revealed: model.revealed[item.id])
                                 .id(item.id)
+                                .onAppear { model.loadMoreIfNeeded(currentIndex: index) }
                                 .onTapGesture {
                                     model.selectedIndex = index
                                     model.pasteSelected()

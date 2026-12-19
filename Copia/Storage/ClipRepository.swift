@@ -119,33 +119,67 @@ nonisolated final class ClipRepository: Sendable {
     /// when `kinds` is non-empty, only those kinds are returned (OR).
     /// - Parameters:
     ///   - limit: Maximum number of items to return.
+    ///   - offset: Number of items to skip from the start of the ordered list; used
+    ///     to load further pages.
     ///   - boardId: If set, restricts results to a single board.
     ///   - kinds: If non-empty, restricts results to these kinds.
     ///   - appIds: If non-empty, restricts results to these source app bundle identifiers.
     ///   - boardIds: If non-empty, restricts results to these boards.
     /// - Returns: The matching items ordered by `lastUsedAt` descending.
     /// - Throws: A database error if the read fails.
-    func fetchRecent(limit: Int, boardId: String? = nil,
+    func fetchRecent(limit: Int, offset: Int = 0, boardId: String? = nil,
                      kinds: Set<ClipKind> = [],
                      appIds: Set<String> = [],
                      boardIds: Set<String> = []) throws -> [ClipItem] {
         try queue.read { db in
-            // Pinned items always come first, ordered by last use among themselves.
-            var request = ClipItem.order(Column("isPinned").desc, Column("lastUsedAt").desc)
-            if let boardId {
-                request = request.filter(Column("boardId") == boardId)
-            }
-            if !kinds.isEmpty {
-                request = request.filter(kinds.map(\.rawValue).contains(Column("kind")))
-            }
-            if !appIds.isEmpty {
-                request = request.filter(appIds.contains(Column("sourceAppId")))
-            }
-            if !boardIds.isEmpty {
-                request = request.filter(boardIds.contains(Column("boardId")))
-            }
-            return try request.limit(limit).fetchAll(db)
+            try Self.recentRequest(boardId: boardId, kinds: kinds, appIds: appIds, boardIds: boardIds)
+                .limit(limit, offset: offset).fetchAll(db)
         }
+    }
+
+    /// Counts the items `fetchRecent` would return without a limit.
+    /// - Parameters:
+    ///   - boardId: If set, restricts the count to a single board.
+    ///   - kinds: If non-empty, counts only these kinds.
+    ///   - appIds: If non-empty, counts only items from these source apps.
+    ///   - boardIds: If non-empty, counts only items on these boards.
+    /// - Returns: The number of matching items.
+    /// - Throws: A database error if the read fails.
+    func countRecent(boardId: String? = nil,
+                     kinds: Set<ClipKind> = [],
+                     appIds: Set<String> = [],
+                     boardIds: Set<String> = []) throws -> Int {
+        try queue.read { db in
+            try Self.recentRequest(boardId: boardId, kinds: kinds, appIds: appIds, boardIds: boardIds)
+                .fetchCount(db)
+        }
+    }
+
+    /// Builds the ordered, filtered request shared by `fetchRecent` and `countRecent`.
+    /// - Parameters:
+    ///   - boardId: If set, restricts results to a single board.
+    ///   - kinds: If non-empty, restricts results to these kinds.
+    ///   - appIds: If non-empty, restricts results to these source app bundle identifiers.
+    ///   - boardIds: If non-empty, restricts results to these boards.
+    /// - Returns: The request, pinned items first, then by `lastUsedAt` descending.
+    private static func recentRequest(boardId: String?, kinds: Set<ClipKind>,
+                                      appIds: Set<String>,
+                                      boardIds: Set<String>) -> QueryInterfaceRequest<ClipItem> {
+        // Pinned items always come first, ordered by last use among themselves.
+        var request = ClipItem.order(Column("isPinned").desc, Column("lastUsedAt").desc)
+        if let boardId {
+            request = request.filter(Column("boardId") == boardId)
+        }
+        if !kinds.isEmpty {
+            request = request.filter(kinds.map(\.rawValue).contains(Column("kind")))
+        }
+        if !appIds.isEmpty {
+            request = request.filter(appIds.contains(Column("sourceAppId")))
+        }
+        if !boardIds.isEmpty {
+            request = request.filter(boardIds.contains(Column("boardId")))
+        }
+        return request
     }
 
     /// Returns the source applications that have at least one item in history (sorted by name).
@@ -330,6 +364,8 @@ nonisolated final class ClipRepository: Sendable {
     /// - Parameters:
     ///   - query: The search query string.
     ///   - limit: Maximum number of results to return.
+    ///   - offset: Number of results to skip from the start of the ordered list; used
+    ///     to load further pages.
     ///   - boardId: If set, restricts results to a single board (the selected board),
     ///     applied in SQL before the limit so no matches are cut off.
     ///   - kinds: If non-empty, restricts results to these kinds.
@@ -337,11 +373,56 @@ nonisolated final class ClipRepository: Sendable {
     ///   - boardIds: If non-empty, restricts results to these boards.
     /// - Returns: The matching items, pinned items first, then by `lastUsedAt` descending.
     /// - Throws: A database error if the read fails.
-    func search(_ query: String, limit: Int,
+    func search(_ query: String, limit: Int, offset: Int = 0,
                 boardId: String? = nil,
                 kinds: Set<ClipKind> = [],
                 appIds: Set<String> = [],
                 boardIds: Set<String> = []) throws -> [ClipItem] {
+        var (sql, arguments) = Self.searchSQL(query, boardId: boardId, kinds: kinds,
+                                              appIds: appIds, boardIds: boardIds)
+        // Same order as fetchRecent: pinned items first, then most recently used.
+        sql += " ORDER BY clipItem.isPinned DESC, clipItem.lastUsedAt DESC LIMIT ? OFFSET ?"
+        arguments.append(limit)
+        arguments.append(offset)
+        return try queue.read { db in
+            try ClipItem.fetchAll(db, sql: sql,
+                                  arguments: StatementArguments(arguments))
+        }
+    }
+
+    /// Counts the results `search` would return without a limit.
+    /// - Parameters:
+    ///   - query: The search query string.
+    ///   - boardId: If set, restricts the count to a single board.
+    ///   - kinds: If non-empty, counts only these kinds.
+    ///   - appIds: If non-empty, counts only items from these source apps.
+    ///   - boardIds: If non-empty, counts only items on these boards.
+    /// - Returns: The number of matching items.
+    /// - Throws: A database error if the read fails.
+    func countSearch(_ query: String,
+                     boardId: String? = nil,
+                     kinds: Set<ClipKind> = [],
+                     appIds: Set<String> = [],
+                     boardIds: Set<String> = []) throws -> Int {
+        let (sql, arguments) = Self.searchSQL(query, boardId: boardId, kinds: kinds,
+                                              appIds: appIds, boardIds: boardIds)
+        return try queue.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM (\(sql))",
+                             arguments: StatementArguments(arguments)) ?? 0
+        }
+    }
+
+    /// Builds the unordered, unlimited SQL shared by `search` and `countSearch`.
+    /// - Parameters:
+    ///   - query: The search query string.
+    ///   - boardId: If set, restricts results to a single board.
+    ///   - kinds: If non-empty, restricts results to these kinds.
+    ///   - appIds: If non-empty, restricts results to these source app bundle identifiers.
+    ///   - boardIds: If non-empty, restricts results to these boards.
+    /// - Returns: The SQL selecting matching `clipItem` rows and its arguments.
+    private static func searchSQL(_ query: String, boardId: String?, kinds: Set<ClipKind>,
+                                  appIds: Set<String>, boardIds: Set<String>)
+        -> (String, [DatabaseValueConvertible]) {
         var sql: String
         var arguments: [DatabaseValueConvertible]
         var conditions: [String] = []
@@ -385,13 +466,7 @@ nonisolated final class ClipRepository: Sendable {
         if !conditions.isEmpty {
             sql += " WHERE " + conditions.joined(separator: " AND ")
         }
-        // Same order as fetchRecent: pinned items first, then most recently used.
-        sql += " ORDER BY clipItem.isPinned DESC, clipItem.lastUsedAt DESC LIMIT ?"
-        arguments.append(limit)
-        return try queue.read { db in
-            try ClipItem.fetchAll(db, sql: sql,
-                                  arguments: StatementArguments(arguments))
-        }
+        return (sql, arguments)
     }
 
     /// Escapes the LIKE wildcards (`%`, `_`) and the escape character itself so

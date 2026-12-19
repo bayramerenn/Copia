@@ -53,7 +53,8 @@ Kart listesi ve pano şeridi yalnızca yana kayar. Fare tekerleğinin dikey hare
 ## Arama etiketleri ve kartlar
 
 - Arama çubuğundaki etiketler (`Copia/UI/SearchToken.swift`) tür, uygulama ve pano filtreleridir. Aynı kategori içinde VEYA, kategoriler arasında ve metinle VE ile birleşir. Filtre menüsü yalnızca veritabanında gerçekten olan tür ve uygulamaları listeler.
-- Her açılışta arama ve filtreler sıfırlanır; liste en fazla 50 öğe gösterir.
+- Her açılışta arama ve filtreler sıfırlanır. Liste 50'lik sayfalarla yüklenir: sondan 10 kart kala (kaydırınca ya da ok tuşuyla) sıradaki sayfa eklenir; arama ve pano görünümü de böyle (`PanelViewModel.loadMoreIfNeeded`). 2026-12-19'a kadar liste 50'de kesiliyordu, eski kartlara yalnızca aramayla ulaşılıyordu.
+- Üst şeridin sağındaki sayaç o anki görünümün gerçek toplamını gösterir (yüklenmemiş sayfalar dahil): geçmişte "items", arama ya da filtre varken "results".
 - Kartın başlık rengi türden gelir (`Copia/UI/KindStyle.swift`). Kart başka bir uygulamaya sürüklenebilir; kilitli kart dışarı sürüklenmez, yalnızca panel içindeki bir panoya bırakılabilir ([[panolar]]).
 - Kartlara elle başlık verilebilir; boş başlık başlığı kaldırır.
 

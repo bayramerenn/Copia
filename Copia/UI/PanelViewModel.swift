@@ -122,10 +122,42 @@ final class PanelViewModel {
         reloadItems()
     }
 
+    /// Number of items loaded at a time; further pages load as the list scrolls.
+    static let pageSize = 50
+    /// How close to the end of the loaded items (in cards) the next page is loaded.
+    private static let loadMoreThreshold = 10
+    /// Whether more items may exist beyond the ones loaded so far.
+    private(set) var hasMoreItems = false
+    /// How many items match the current board, search and filters in total,
+    /// including pages not loaded yet; shown in the header.
+    private(set) var totalCount = 0
+
     /// Re-queries only the displayed items, applying the current search text,
-    /// selected board, and active filters. Resets the selection to the first item.
+    /// selected board, and active filters. Loads the first page and resets the
+    /// selection to the first item.
     private func reloadItems() {
-        let query = searchText.trimmingCharacters(in: .whitespaces)
+        items = fetchItems(offset: 0)
+        hasMoreItems = items.count == Self.pageSize
+        totalCount = countItems()
+        selectedIndex = 0
+        revealVisibleLockedItems()
+    }
+
+    /// Loads the next page when the given card is near the end of the loaded items.
+    /// Called as cards scroll into view and as the selection moves.
+    /// - Parameter index: The index of the card that became visible or selected.
+    func loadMoreIfNeeded(currentIndex index: Int) {
+        guard hasMoreItems, index >= items.count - Self.loadMoreThreshold else { return }
+        let page = fetchItems(offset: items.count)
+        hasMoreItems = page.count == Self.pageSize
+        // Skip items already shown, in case the history changed between pages.
+        let shown = Set(items.map(\.id))
+        items.append(contentsOf: page.filter { !shown.contains($0.id) })
+        revealVisibleLockedItems()
+    }
+
+    /// The current search text and filter tokens, split by kind for the repository.
+    private var listQuery: (text: String, kinds: Set<ClipKind>, appIds: Set<String>, boardIds: Set<String>) {
         var kinds: Set<ClipKind> = []
         var appIds: Set<String> = []
         var boardIds: Set<String> = []
@@ -136,18 +168,34 @@ final class PanelViewModel {
             case .board(let id, _, _): boardIds.insert(id)
             }
         }
+        return (searchText.trimmingCharacters(in: .whitespaces), kinds, appIds, boardIds)
+    }
 
+    /// Counts all items matching the current search text, selected board and filters.
+    /// - Returns: The total, or 0 if the read fails.
+    private func countItems() -> Int {
+        let (query, kinds, appIds, boardIds) = listQuery
         if query.isEmpty {
-            items = (try? repository.fetchRecent(limit: 50, boardId: selectedBoardId,
-                                                 kinds: kinds, appIds: appIds,
-                                                 boardIds: boardIds)) ?? []
-        } else {
-            items = (try? repository.search(query, limit: 50, boardId: selectedBoardId,
-                                            kinds: kinds, appIds: appIds,
-                                            boardIds: boardIds)) ?? []
+            return (try? repository.countRecent(boardId: selectedBoardId, kinds: kinds,
+                                                appIds: appIds, boardIds: boardIds)) ?? 0
         }
-        selectedIndex = 0
-        revealVisibleLockedItems()
+        return (try? repository.countSearch(query, boardId: selectedBoardId, kinds: kinds,
+                                            appIds: appIds, boardIds: boardIds)) ?? 0
+    }
+
+    /// Fetches one page of items for the current search text, selected board and filters.
+    /// - Parameter offset: How many items of the ordered list to skip.
+    /// - Returns: Up to `pageSize` items; empty if the read fails.
+    private func fetchItems(offset: Int) -> [ClipItem] {
+        let (query, kinds, appIds, boardIds) = listQuery
+        if query.isEmpty {
+            return (try? repository.fetchRecent(limit: Self.pageSize, offset: offset,
+                                                boardId: selectedBoardId, kinds: kinds,
+                                                appIds: appIds, boardIds: boardIds)) ?? []
+        }
+        return (try? repository.search(query, limit: Self.pageSize, offset: offset,
+                                       boardId: selectedBoardId, kinds: kinds,
+                                       appIds: appIds, boardIds: boardIds)) ?? []
     }
 
     // MARK: Boards
@@ -319,6 +367,7 @@ final class PanelViewModel {
     /// - Parameter item: The item to delete.
     func delete(_ item: ClipItem) {
         try? repository.delete(item)
+        if items.contains(where: { $0.id == item.id }) { totalCount = max(totalCount - 1, 0) }
         items.removeAll { $0.id == item.id }
         selectedIndex = min(selectedIndex, max(items.count - 1, 0))
     }
@@ -378,6 +427,7 @@ final class PanelViewModel {
     func moveSelection(by delta: Int) {
         guard !items.isEmpty else { return }
         selectedIndex = min(max(selectedIndex + delta, 0), items.count - 1)
+        loadMoreIfNeeded(currentIndex: selectedIndex)
     }
 
     /// Triggers the paste callback for the currently selected item, if valid.
