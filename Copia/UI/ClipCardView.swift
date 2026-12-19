@@ -13,6 +13,12 @@ struct ClipCardView: View {
 
     /// The item to render: the decrypted copy for a revealed locked item, otherwise `item`.
     private var shown: ClipItem { revealed?.item ?? item }
+    /// When set, the content is hidden by the privacy view and this line explains
+    /// why (screen sharing, or turned on by hand); the title, kind and source app
+    /// stay visible. `nil` shows the content.
+    var maskNote: String? = nil
+    /// Whether the privacy view hides the content.
+    private var isMasked: Bool { maskNote != nil }
     /// Whether the content must stay hidden (locked and not revealed).
     private var isConcealed: Bool { item.isLocked && revealed == nil }
     /// The card's current height, measured so the drag preview can match the card.
@@ -193,9 +199,26 @@ struct ClipCardView: View {
     private var content: some View {
         if isConcealed {
             lockedPlaceholder
+        } else if isMasked {
+            maskedPlaceholder
         } else {
             unlockedContent
         }
+    }
+
+    /// The placeholder shown instead of the content while the privacy view is on.
+    private var maskedPlaceholder: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "eye.slash.fill")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text("Hidden")
+                .font(.system(size: 13, weight: .semibold))
+            Text(maskNote ?? "")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// The placeholder shown instead of a locked item's content.
@@ -370,8 +393,8 @@ struct ClipCardView: View {
         case .image: "Image"
         case .url: "Link"
         case .file:
-            // File names of a hidden locked item are not shown.
-            if isConcealed { "Files" }
+            // File names of a hidden locked item or of a masked card are not shown.
+            if isConcealed || isMasked { "Files" }
             else { fileNames.count == 1 ? (fileNames.first ?? "File") : "\(fileNames.count) Files" }
         }
     }
@@ -404,7 +427,7 @@ struct ClipCardView: View {
 
     /// A short detail string per kind: character count, image dimensions, or nil for files.
     private var detailText: String? {
-        if isConcealed { return nil }
+        if isConcealed || isMasked { return nil }
         switch item.kind {
         case .text, .rich, .url:
             let count = shown.textContent?.count ?? 0

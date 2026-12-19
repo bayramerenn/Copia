@@ -92,3 +92,6 @@ Panel en fazla 50 kart gösteriyordu (Gemini incelemesinde çıktı); sahibin 11
 
 ## [2026-12-19] arastirma | Uzak masaüstünde Copia gizliliği
 Sahip, AnyDesk ile bağlanan kişinin Copia panelini görebildiğini söyledi. Üç yönlü araştırma yapıldı: pencereyi yakalamadan gizleme, diğer şifre ve pano yöneticileri, oturumu fark etme. Panele `sharingType = .none` verildi; sahip canlı AnyDesk oturumunda panelin artık görünmediğini doğruladı. Aynı oturumda AnyDesk'in `--backend` süreci ve SkyLight'ın ekran izleyici işareti bağlantıyı güvenilir şekilde gösterdi. Bkz. [[uzak-masaustu]], [[gizlilik]].
+
+## [2026-12-19] is | Ekran paylaşılırken kart içerikleri gizleniyor
+`sharingType = .none` her uzak masaüstü aracında işe yaramadığı için sahibin onayıyla ikinci katman eklendi: ekran izleyici işareti ya da AnyDesk oturum süreci görülünce kart içerikleri gizleniyor, oturum bitince geri geliyor; göz düğmesiyle elle de açılıyor. Claude bir ekran kaydı başlatarak kendiliğinden açılıp kapandığını ve düğmeyi ekranda denedi. Bkz. [[uzak-masaustu]].

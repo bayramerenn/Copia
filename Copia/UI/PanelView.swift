@@ -21,6 +21,7 @@ struct PanelView: View {
                     boardChips
                     Spacer(minLength: 0)
                     itemCount
+                    privacyButton
                     lockButton
                     moreMenu
                 }
@@ -363,6 +364,36 @@ struct PanelView: View {
 
     // MARK: Lock button
 
+    /// Shows whether card contents are hidden (orange while hidden); clicking turns
+    /// the privacy view on or off by hand. Screen sharing turns it on regardless.
+    private var privacyButton: some View {
+        Button {
+            model.manualPrivacy.toggle()
+        } label: {
+            Image(systemName: model.isPrivacyMode ? "eye.slash.fill" : "eye")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(model.isPrivacyMode ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
+                .frame(width: 28, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(privacyHelp)
+    }
+
+    /// The line shown on cards hidden by the privacy view, or `nil` when contents show.
+    private var maskNote: String? {
+        if model.screenShare.isScreenShared { return "Your screen is being shared" }
+        return model.manualPrivacy ? "Turn off with the eye button" : nil
+    }
+
+    /// The tooltip of the privacy button, explaining why contents are hidden.
+    private var privacyHelp: String {
+        if model.screenShare.isScreenShared {
+            return "Contents are hidden while your screen is shared or viewed remotely"
+        }
+        return model.manualPrivacy ? "Show card contents" : "Hide card contents"
+    }
+
     /// Shows whether locked items are revealed; clicking locks the session, or
     /// asks for Touch ID to reveal locked items.
     private var lockButton: some View {
@@ -515,7 +546,8 @@ struct PanelView: View {
                     LazyHStack(spacing: 12) {
                         ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
                             ClipCardView(item: item, isSelected: index == model.selectedIndex,
-                                         revealed: model.revealed[item.id])
+                                         revealed: model.revealed[item.id],
+                                         maskNote: maskNote)
                                 .id(item.id)
                                 .onAppear { model.loadMoreIfNeeded(currentIndex: index) }
                                 .onTapGesture {

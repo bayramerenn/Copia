@@ -76,6 +76,14 @@ final class PanelViewModel {
     /// The working text buffer bound to the editor while editing an item.
     var editingText: String = ""
 
+    /// Detects remote desktop sessions and screen sharing.
+    let screenShare = ScreenShareMonitor()
+    /// Whether the user turned the privacy view on by hand (the eye button).
+    var manualPrivacy = false
+    /// Whether card contents are hidden: during screen sharing or a remote session,
+    /// or when turned on by hand. Titles, kinds and source apps stay visible.
+    var isPrivacyMode: Bool { manualPrivacy || screenShare.isScreenShared }
+
     /// A short error shown at the top of the panel, or nil when there is none.
     /// Set through `showError(_:)`, which clears it again after a few seconds.
     var errorMessage: String?
@@ -385,6 +393,8 @@ final class PanelViewModel {
     /// Opens the editor for text-based items.
     func beginEdit(_ item: ClipItem) {
         guard !item.isLocked else { return }
+        // The editor shows the full text, which the privacy view must keep hidden.
+        guard !isPrivacyMode else { return }
         guard item.kind == .text || item.kind == .rich || item.kind == .url else { return }
         editingText = item.textContent ?? ""
         editingItem = item
