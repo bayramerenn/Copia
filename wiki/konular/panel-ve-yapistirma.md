@@ -2,7 +2,7 @@
 amac: Yüzen panelin nasıl açıldığını, klavyeyle nasıl yönetildiğini ve seçilen öğenin önceki uygulamaya nasıl yapıştırıldığını açıklar.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-18
+guncelleme: 2026-12-19
 ---
 
 # Panel ve yapıştırma
@@ -42,6 +42,13 @@ SwiftUI bazı tuşları yuttuğu için tuşlar `ClipboardPanel.sendEvent` içind
 - ⌫ önce arama metnini, o boşsa son filtre etiketini siler; **kart silmez**. Kartı yalnızca ⌘⌫ siler. Neden: boş aramada yanlışlıkla basılan ⌫ kartı onaysız siliyordu, board'larda kalıcı bilgi tutulunca risk büyüdü (2026-12-18).
 - Paneldeki "Clear History…" önce onay sorar ve yalnızca sabitlenmemiş, board'a atanmamış kartları siler.
 - Esc: önce aramayı ve filtreleri temizler, boşsa paneli kapatır.
+
+## Fare tekerleği
+
+Kart listesi ve pano şeridi yalnızca yana kayar. Fare tekerleğinin dikey hareketi `ClipboardPanel.sendEvent` içinde yakalanır ve imlecin altındaki yana kayan alan doğrudan o kadar kaydırılır (2026-12-19).
+
+- Trackpad ve Magic Mouse kaydırmaları hep bir hareket evresi taşır ve dokunulmadan geçer; evresi olmayan dikey kaydırma fare tekerleği sayılır. "Hassas" işaretine bakılmaz, çünkü Logitech Options+ gibi yumuşak kaydırma sürücüleri de hassas olay gönderir (sahibin faresi tık başına ~103 nokta).
+- Neden olayın kendisini değiştirmiyoruz: dikey olayı yatay alanlara kopyalamak düz tekerlekte çalıştı ama Logitech'in hassas olaylarını macOS yok saydı; sahip denediğinde kaydırma olmadı.
 
 ## Arama etiketleri ve kartlar
 

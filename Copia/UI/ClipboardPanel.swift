@@ -28,8 +28,13 @@ final class ClipboardPanel: NSPanel {
     /// Captures keys before they travel down the responder chain (to SwiftUI);
     /// otherwise the hosting view swallows some of them.
     /// Intercepts key events before they reach SwiftUI, routing navigation/paste/delete keys to the view model.
+    /// Also turns a mouse wheel's vertical scroll into horizontal scroll, since the
+    /// panel's card list and board strip only scroll sideways (see `scrollSideways(with:)`).
     /// - Parameter event: The incoming AppKit event.
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, scrollSideways(with: event) {
+            return
+        }
         if event.type == .keyDown, let viewModel {
             // While a layer such as the editor or a popover is open, keys pass
             // through to that layer untouched (otherwise ⌫ would delete a card).
@@ -84,6 +89,57 @@ final class ClipboardPanel: NSPanel {
             }
         }
         super.sendEvent(event)
+    }
+
+    /// Points scrolled per line for a line-based (classic) mouse wheel step.
+    private static let pointsPerWheelLine: CGFloat = 60
+
+    /// Scrolls the sideways-only scroll area under the pointer by a mouse wheel's
+    /// vertical movement.
+    ///
+    /// Only mouse wheels are handled. Trackpad and Magic Mouse scrolls are gestures
+    /// that always carry a phase (or a momentum phase) and already scroll sideways,
+    /// so they pass through. Precise deltas cannot tell them apart: smooth-scrolling
+    /// mouse drivers (Logitech Options+) also send precise deltas, but no phase.
+    /// The scroll area is moved directly: a re-axised copy of the event was ignored
+    /// for such precise wheel events. Wheel down scrolls toward later (older) cards.
+    /// - Parameter event: A scroll wheel event.
+    /// - Returns: `true` if the event was used to scroll sideways and must not be
+    ///   passed on; `false` to handle it normally.
+    private func scrollSideways(with event: NSEvent) -> Bool {
+        guard event.phase.isEmpty, event.momentumPhase.isEmpty,
+              abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX),
+              let contentView,
+              let hit = contentView.hitTest(contentView.convert(event.locationInWindow, from: nil)),
+              let scrollView = Self.horizontalScrollView(containing: hit) else { return false }
+        let delta = event.hasPreciseScrollingDeltas
+            ? event.scrollingDeltaY
+            : event.scrollingDeltaY * Self.pointsPerWheelLine
+        let clipView = scrollView.contentView
+        let maxX = max((scrollView.documentView?.frame.width ?? 0) - clipView.bounds.width, 0)
+        var origin = clipView.bounds.origin
+        origin.x = min(max(origin.x - delta, 0), maxX)
+        clipView.scroll(to: origin)
+        scrollView.reflectScrolledClipView(clipView)
+        return true
+    }
+
+    /// Finds the nearest enclosing scroll view that can scroll sideways but not up and down.
+    /// - Parameter view: The view under the pointer.
+    /// - Returns: The scroll view, or `nil` if the view is not inside one.
+    private static func horizontalScrollView(containing view: NSView) -> NSScrollView? {
+        var current: NSView? = view
+        while let candidate = current {
+            if let scrollView = candidate as? NSScrollView,
+               let document = scrollView.documentView {
+                let clip = scrollView.contentView.bounds
+                if document.frame.width > clip.width + 1, document.frame.height <= clip.height + 1 {
+                    return scrollView
+                }
+            }
+            current = candidate.superview
+        }
+        return nil
     }
 
     /// Handles the Escape/cancel action, closing the panel unless an editor is open.

@@ -77,3 +77,6 @@ Sahip board şeridinin dar kaldığını söyledi: şerit 400 pt ile sınırlıy
 
 ## [2026-12-18] duzeltme | Kart sürüklemede yanlış kart ve çipleri kapatan kopya
 Sahip ilk kartı sürükleyince kopyanın imleçten uzakta çıktığını, kart boyutundaki kopyanın da board çiplerini kapattığını bildirdi. Claude ekranda inceledi: çok geniş bir ekran görüntüsü kartın dışına taşıyor ve soldaki iki kartın tıklamalarını alıyordu, yani başka bir kart sürükleniyordu (sahibin denemesinde bu kart "Nighttold"a gitti). Kartın tıklama alanı kendi çerçevesiyle sınırlandı; sürükleme kopyası, imlecin altında küçük bir kart gösteren saydam bir tuvale çevrildi. İki ayrı tutuş noktasıyla ve gerçek bir bırakmayla denendi. Bkz. [[panolar]].
+
+## [2026-12-19] is | Fare tekerleğiyle kartlar arasında kaydırma
+Sahip yüzlerce kart arasında ok tuşlarıyla tek tek gitmenin yavaş olduğunu söyledi ve seçeneklerden fare tekerleğini seçti. İlk sürüm dikey olayı yatay olaya çeviriyordu; düz tekerlekte yavaş kaldı, sahibin Logitech faresinde hiç çalışmadı. Geçici bir kayıtla farenin evresiz, tık başına ~103 noktalık hassas olaylar gönderdiği görüldü; artık imlecin altındaki yana kayan alan doğrudan kaydırılıyor. Sahip Logitech faresiyle doğruladı. Bu süreçte Claude kısa bir "bozulmuş" bildirimini yanlış okuyup çalışan değişikliği bir kez geri aldı. Bkz. [[panel-ve-yapistirma]].
