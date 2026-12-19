@@ -2,7 +2,7 @@
 amac: Yüzen panelin nasıl açıldığını, klavyeyle nasıl yönetildiğini ve seçilen öğenin önceki uygulamaya nasıl yapıştırıldığını açıklar.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-19
+guncelleme: 2026-12-20
 ---
 
 # Panel ve yapıştırma
@@ -30,7 +30,7 @@ Panel `.nonactivatingPanel` stiliyle kurulur: key pencere olabilir (klavye alır
 2. Öğenin "son kullanım" zamanı güncellenir.
 3. Hedef uygulama öne alınır, 0,15 sn beklenir ve CGEvent ile Cmd+V basılır.
 
-Cmd+V üretmek **Erişilebilirlik izni** ister. İzin yoksa sistem izin penceresi gösterilir ve öğe yalnızca panoya kopyalanmış olur; kullanıcı kendisi yapıştırır. "To clipboard" ayarında veya hedef Finder ise de Cmd+V gönderilmez (Finder yapıştırmayı dosya oluşturmaya çevirir).
+Cmd+V üretmek **Erişilebilirlik izni** ister. İzin yoksa öğe yalnızca panoya kopyalanır ve sistem izin penceresi açılış başına bir kez gösterilir (2026-12-20'ye kadar her yapıştırmada açılıyordu); kullanıcı kendisi yapıştırır. "To clipboard" ayarında veya hedef Finder ise de Cmd+V gönderilmez (Finder yapıştırmayı dosya oluşturmaya çevirir).
 
 Kilitli öğeler çözülmüş içerikle ve "gizli" işaretiyle yazılır, istenirse 60 sn sonra pano temizlenir. Gizli bir kilitli öğeye ilk Return/tık yalnızca Touch ID ile içeriği gösterir, yapıştırmaz; kullanıcı ne yapıştıracağını önce görmeli. Ayrıntı: [[kilitli-ogeler]].
 

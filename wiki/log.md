@@ -107,3 +107,6 @@ Sahibin isteğiyle denenmemiş kısımlar sahte ana klasörde ve sahibin Touch I
 
 ## [2026-12-20] duzeltme | Açılmamış kilitli kartta yapıştırma durduruluyor
 Gemini incelemesinden: `Paster.paste`, açılmamış kilitli kartta panoya bir şey yazmadan yine ⌘V gönderiyordu; yalnızca panel katmanı koruyordu. Yapıştırma ve kopyalama artık en başta bu durumu reddediyor. Hata panelde oluşmadığı için gösterilemedi; sahip normal ve kilitli kart yapıştırmanın bozulmadığını doğruladı. Bkz. [[kilitli-ogeler]].
+
+## [2026-12-20] duzeltme | Erişilebilirlik izni penceresi açılış başına bir kez
+İzin verilmemişken her yapıştırmada sistem izin penceresi yeniden açılıyordu. Artık açılış başına bir kez soruluyor; sonraki yapıştırmalar yalnızca panoya kopyalıyor, izin Ayarlar'dan verilebiliyor. Denemek sahibin iznini geri almayı gerektirdiği için ekranda denenmedi. Bkz. [[panel-ve-yapistirma]].
