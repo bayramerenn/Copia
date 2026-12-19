@@ -9,6 +9,7 @@ updated: 2026-12-20
 
 ## Done
 
+- **1.1.0 released** (2026-12-20): locked-item editing and the panel position fixes. The owner updated from 1.0.0 to 1.1.0 with "Check for Updates…": the first end-to-end Sparkle update worked. [[distribution]]
 - The panel remembers where the user moved or resized it and stays inside the screen; the default is full width at the bottom edge, 328 pt tall; it can be made smaller (2026-12-20, the owner tried it). [[panel-and-pasting]]
 - Locked text, rich text and link cards can be edited after Touch ID; the edit is encrypted again right away (2026-12-20). [[locked-items]]
 - Automatic clipboard capture: plain text, rich text, image, file, URL. Password managers' "concealed" content and selected apps are skipped. [[clipboard-capture]], [[changecount-polling]], [[privacy]]

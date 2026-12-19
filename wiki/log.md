@@ -169,3 +169,6 @@ The panel was put back at the bottom, full width, every time it opened, could be
 
 ## [2026-12-20] test | Locked-item editing tried by the owner
 The owner tried editing a locked card with Touch ID on the installed build and confirmed it works. See [[locked-items]].
+
+## [2026-12-20] test | First in-app update: 1.0.0 → 1.1.0
+1.1.0 was released with `scripts/release.sh` (notarized, appcast updated, `v1.1.0` tagged). The owner chose "Check for Updates…" and Copia updated itself to 1.1.0 (build 47); Gatekeeper accepts the updated app. Automatic checks were off on this Mac because the Sparkle consent prompt had been answered "no"; Sparkle checks once a day when they are on. See [[distribution]].
