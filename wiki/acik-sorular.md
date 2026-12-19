@@ -40,6 +40,5 @@ Wiki kurulurken kodu okuyan ajanların gördüğü, henüz düzeltilmemiş nokta
 ## Senin yapacağın işler
 
 - Yukarıdaki dağıtım, imzalama ve sürümleme kararlarını vermek.
-- README'nin güncellenmesine onay vermek: eksik kısayollar (⌘L, ⌘R) ve saklama süresiyle ilgili eski cümle ([[durum]]).
 - [[durum]] sayfasındaki "Sırada" listesini teyit etmek veya düzeltmek. Liste yalnızca repodaki boşluklardan çıkarıldı.
 - Kararlarda "Elenen seçenekler: Kayıtlı değil." yazan yerler için hatırladıklarını eklemek. Özellikle [[teknoloji-yigini]], [[yalnizca-yerel-veri]], [[acik-kaynak-copia]].

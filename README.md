@@ -7,14 +7,14 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 ## Features
 
 - **Automatic capture** — everything you copy (plain text, rich text, images, files, URLs) is captured automatically. No extra keystrokes needed.
-- **Floating panel** — press **⌘⇧V** anywhere to open a horizontally scrolling card view of your history. The panel never steals focus from the app you're working in.
+- **Floating panel** — press **⌘⇧V** anywhere to open a horizontally scrolling card view of your history. The panel never steals focus from the app you're working in. Older cards load as you scroll, a mouse wheel scrolls the cards sideways, and the header shows how many items (or search results) there are.
 - **Paste anywhere** — select an item and press Return (or click it) to paste it directly into the frontmost app.
 - **Full-text search** — FTS5-backed prefix search across content and source app, with filter tokens for type, app, and board.
-- **Pinboards** — organize items into colored boards via drag & drop.
-- **Pinning** — pin important items (⌘P or right-click) so they stay at the front of the list and survive history cleanup.
+- **Pinboards** — organize items into colored boards via drag & drop; reorder boards by dragging their chips. Items on a board are never pruned.
+- **Pinning and titles** — pin important items (⌘P or right-click) so they stay at the front of the list and survive history cleanup; give any card a title (⌘R).
 - **Locked items** — lock sensitive items (⌘L) or drop them on a secure board; they are encrypted with a Secure Enclave key, left out of search, and need Touch ID to reveal or paste. An optional Touch ID lock protects the whole panel.
-- **Privacy-aware** — content marked as concealed by password managers is never stored, and you can ignore specific apps entirely.
-- **Retention control** — keep history for a day, a week, a month, a year, or forever; old items are pruned automatically.
+- **Privacy-aware** — content that password managers mark as concealed, transient, or auto-generated is never stored, and you can ignore specific apps entirely. The panel is excluded from screen capture where macOS allows it, and card contents are hidden automatically while the screen is being shared or a remote desktop session (such as AnyDesk) is active.
+- **Retention control** — history is kept forever by default; you can limit it to a day, a week, a month, or a year. Pinned items and items on a board are never pruned. Clear History asks first and keeps them too.
 - **Encrypted iCloud backup** — optionally back up boards and items (locked ones included) up to every 6 hours to iCloud Drive › Copia Backups, encrypted with a backup password you choose, and restore them on another Mac.
 - **Local-only** — everything stays on your Mac in a local SQLite database. No network, no accounts, no telemetry. The only exception is the optional backup file, which Copia writes to your iCloud Drive folder and macOS syncs.
 
@@ -44,12 +44,15 @@ xcodebuild -project Copia.xcodeproj -scheme Copia -configuration Debug build
 | Paste selected item | Return, or click the card |
 | Pin / unpin selected item | ⌘P |
 | Edit selected text item | ⌘E |
+| Add or edit a card title | ⌘R |
+| Lock / unlock selected item (Touch ID) | ⌘L |
 | Delete selected item | ⌘⌫ |
 | Copy without pasting | configurable in Settings |
 | Cycle pinboards | configurable in Settings |
 | Close panel / clear search | Esc |
+| Open Settings | ⌘, |
 
-Typing while the panel is open searches immediately.
+Typing while the panel is open searches immediately. A plain ⌫ only edits the search; it never deletes a card.
 
 ## Accessibility permission (required for auto-paste)
 
@@ -58,7 +61,8 @@ Pasting into the active app works by synthesizing ⌘V, which requires Accessibi
 ## Data
 
 - Database: `~/Library/Application Support/Copia/paste.sqlite` (GRDB + FTS5)
-- Image/file payloads: `~/Library/Application Support/Copia/blobs/`
+- Images, rich text, and sealed locked items: `~/Library/Application Support/Copia/blobs/`, with a small JPEG thumbnail next to each image for the panel. Copied files are stored only as paths.
+- Backups (optional): iCloud Drive › Copia Backups, as password-encrypted `.copiabackup` files.
 
 ## Architecture notes
 

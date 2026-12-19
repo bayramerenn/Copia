@@ -128,3 +128,6 @@ Arka plan yakalama testinde gerçek Copia kapatılmadığı için panoya yazıla
 
 ## [2026-12-20] duzeltme | Resim kaydırması için diskte küçük resim; ⌘C kısayolu
 Panel her kartta tam görseli çözdüğü için büyük ekran görüntülerinde kaydırma takılıyordu. Sahip bellek ve disk seçeneklerinden diske kaydetmeyi seçti: her PNG'nin yanında 640 piksellik bir JPEG küçük resim tutuluyor, bellekte sınırlı bir önbellek var. Gizlilik denetimi sonrası kilitlenen/silinen görselin küçük resmi bellekten de atılıyor, kilitli kartlar küçük resim üretmiyor, açılışta yarım kalan dosyalar temizleniyor. Ayrıca Ayarlar'da kısayol sıfırlanınca ⌘C'nin sistem genelinde kalması düzeltildi. Sabit test kimliğiyle denendi; ⌘C düzeltmesi ekranda denenmedi. Bkz. [[depolama-ve-arama]], [[ayarlar-ve-kisayollar]].
+
+## [2026-12-20] is | README ve CONTRIBUTING güncellendi; AnyDesk gizli görünümü denendi
+README'ye eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, pano ve sabitleme koruması, ekran paylaşımında gizleme, küçük resimler ve yedek konumu eklendi. CONTRIBUTING'e `Security` ve `Backup` klasörleri ile migration, gizlilik ve test kuralları eklendi. Sahip, uzak oturumda kart içeriklerinin kendiliğinden gizlenmesini AnyDesk ile denedi, sorun çıkmadı. Bkz. [[uzak-masaustu]], [[durum]].
