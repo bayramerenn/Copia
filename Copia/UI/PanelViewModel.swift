@@ -535,7 +535,12 @@ final class PanelViewModel {
         var failures = 0
         for item in items where item.isLocked && revealed[item.id] == nil {
             do {
-                revealed[item.id] = try repository.reveal(item, vault: vault, context: context)
+                let clip = try repository.reveal(item, vault: vault, context: context)
+                revealed[item.id] = clip
+                if clip.blobMissing {
+                    failures += 1
+                    NSLog("Copia: a locked item's sealed file is missing or unreadable")
+                }
             } catch {
                 failures += 1
                 NSLog("Copia: failed to reveal locked item: \(error)")
@@ -543,8 +548,8 @@ final class PanelViewModel {
         }
         if failures > 0 {
             showError(failures == 1
-                ? "A locked item could not be opened. Its encrypted data may be missing or damaged."
-                : "\(failures) locked items could not be opened. Their encrypted data may be missing or damaged.")
+                ? "A locked item could not be fully opened. Its encrypted data may be missing or damaged."
+                : "\(failures) locked items could not be fully opened. Their encrypted data may be missing or damaged.")
         }
     }
 

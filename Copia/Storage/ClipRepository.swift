@@ -501,6 +501,9 @@ nonisolated struct RevealedClip: Sendable {
     let blobData: Data?
     /// The original extension of the blob, used to pick the pasteboard type.
     let blobExtension: String?
+    /// Whether the item has a sealed blob file that is missing or unreadable, so
+    /// only its text could be decrypted.
+    var blobMissing = false
 }
 
 extension ClipRepository {
@@ -579,6 +582,8 @@ extension ClipRepository {
     ///   - item: The locked item to decrypt.
     ///   - vault: The vault used for decryption.
     ///   - context: An authenticated `LAContext` from `SecuritySession`.
+    /// A sealed blob file that is missing or unreadable does not stop the text from
+    /// being shown; the result reports it through `blobMissing` instead.
     /// - Returns: The decrypted content.
     /// - Throws: A vault error if decryption fails.
     func reveal(_ item: ClipItem, vault: SecureVault, context: LAContext) throws -> RevealedClip {
@@ -588,14 +593,20 @@ extension ClipRepository {
                                                from: vault.open(secret, context: context))
         }
         var blobData: Data?
-        if let url = item.blobPath.flatMap(BlobStore.absoluteURL(for:)),
-           let sealed = try? Data(contentsOf: url) {
-            blobData = try vault.open(sealed, context: context)
+        var blobMissing = false
+        if let url = item.blobPath.flatMap(BlobStore.absoluteURL(for:)) {
+            if let sealed = try? Data(contentsOf: url) {
+                blobData = try vault.open(sealed, context: context)
+            } else {
+                blobMissing = true
+            }
         }
         var plain = item
         plain.textContent = payload.textContent
         plain.previewText = payload.previewText
-        return RevealedClip(item: plain, blobData: blobData, blobExtension: payload.blobExtension)
+        var revealed = RevealedClip(item: plain, blobData: blobData, blobExtension: payload.blobExtension)
+        revealed.blobMissing = blobMissing
+        return revealed
     }
 
     /// Removes the lock from an item: writes its decrypted content back as plaintext
