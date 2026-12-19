@@ -136,3 +136,6 @@ README'ye eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, p
 `AppIcon.appiconset` içinde `icon_32 1.png`, `icon_256 1.png`, `icon_512 1.png` adlı üç dosya asıllarıyla birebir aynıydı ve `Contents.json` 32, 256 ve 512 puntoluk 1x boyutlar için bunları gösteriyordu. JSON asıl dosyalara yönlendirildi, kopyalar silindi; derleme ikonu sorunsuz üretti. Bkz. [[durum]].
 ## [2026-12-20] karar | Yeni uygulama ikonu
 Sahip mor ve pastel geçişli yapay zekâ çıktılarını istemedi; Claude'un beş renk önerisinden sonra Gemini'de ürettiği siyah zemin ve metal kartlardan "C" tasarımını seçti. Claude gri zemini maskeyle kesti, ikonu 1024'lük tuvalde 824 piksellik gövdeye yerleştirdi, on boyutu yeniden üretti ve eski " 1" kopyalarını sildi; uygulama derlendi, paketteki ikon kontrol edildi. Bkz. [[uygulama-ikonu]], [[durum]].
+
+## [2026-12-20] is | Menü çubuğu simgesi logoya çevrildi
+Sahip menü çubuğunda da logonun görünmesini istedi. Renkli logo 18 pikselde okunmadığı için metal kartlardan tek renkli bir siluet çıkarıldı ve `MenuBarIcon` şablon görseli olarak eklendi; `AppDelegate` artık sistem simgesi yerine bunu kullanıyor. Test kimliği ve sahte ana klasörle çalıştırılıp menü çubuğunda ekran görüntüsüyle görüldü. Bkz. [[uygulama-ikonu]], [[menu-cubugu-ajani]].

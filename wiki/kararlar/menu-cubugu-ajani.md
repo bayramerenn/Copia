@@ -4,11 +4,11 @@ tur: karar
 durum: aktif
 tarih: 2026-07-11
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "README.md", "commit 829be9c"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-20
 ---
 # Menü çubuğu ajanı
 
-**Karar:** Copia Dock'ta görünmez (`LSUIElement = YES`). Menü çubuğunda bir pano simgesiyle yaşar. `Copia/App/CopiaApp.swift` yalnızca MenuBarExtra ve Ayarlar sahnelerini sağlar. Asıl giriş noktası global kısayol (⌘⇧V). Varsayılan olarak girişte açılıyor.
+**Karar:** Copia Dock'ta görünmez (`LSUIElement = YES`). Menü çubuğunda logonun tek renkli siluetiyle yaşar (2026-12-20'ye kadar sistemin pano simgesiydi, bkz. [[uygulama-ikonu]]). `Copia/App/CopiaApp.swift` yalnızca MenuBarExtra ve Ayarlar sahnelerini sağlar. Asıl giriş noktası global kısayol (⌘⇧V). Varsayılan olarak girişte açılıyor.
 
 **Neden:**
 - Pano yöneticisi sürekli arka planda çalışan bir yardımcı. Dock'ta yer kaplaması ve ⌘Tab listesine girmesi istenmiyor.

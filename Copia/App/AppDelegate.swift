@@ -264,13 +264,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Creates the menu bar status item and configures its icon and click handling.
     ///
+    /// The icon is the `MenuBarIcon` template image (a one-color silhouette of the
+    /// app icon), so macOS tints it for light and dark menu bars. If the asset is
+    /// missing, the `doc.on.clipboard` system symbol is used instead.
+    ///
     /// Left-click toggles the panel; right-click shows the Settings/Quit menu.
     private func setUpStatusItem() {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.statusItem = statusItem
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "doc.on.clipboard",
-                                   accessibilityDescription: "Paste")
+            let icon = NSImage(named: "MenuBarIcon")
+                ?? NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: nil)
+            icon?.isTemplate = true
+            icon?.accessibilityDescription = "Copia"
+            button.image = icon
             button.target = self
             button.action = #selector(statusItemClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])

@@ -19,6 +19,6 @@ guncelleme: 2026-12-20
 - Buzlu camdan yarı saydam kart yığını: fazla sıradan, küçük boyutta dağılıyor.
 - Claude'un çizdiği beş renk yönü (Grafit, Kobalt, Krem, Zümrüt, Sinyal): sahip Gemini'deki metal sürümü seçti.
 
-**Açık kalan:** Menü çubuğu simgesi hâlâ sistem simgesi; ikonla uyumlu tek renkli bir şablon simge sonra eklenebilir.
+**Menü çubuğu simgesi (2026-12-20):** Logonun kartlarından çıkarılmış tek renkli bir siluet; `MenuBarIcon` adıyla şablon görsel olarak duruyor, macOS açık ve koyu menü çubuğunda kendisi renklendiriyor. Renkli logo 18 pikselde siyah bir kareye döndüğü ve menü çubuğu simgeleri tek renk olduğu için kullanılmadı. Görsel bulunamazsa eski sistem simgesi (`doc.on.clipboard`) çıkıyor.
 
 **İlgili sayfalar:** [[urun]], [[menu-cubugu-ajani]], [[acik-kaynak-copia]]
