@@ -131,3 +131,6 @@ Panel her kartta tam görseli çözdüğü için büyük ekran görüntülerinde
 
 ## [2026-12-20] is | README ve CONTRIBUTING güncellendi; AnyDesk gizli görünümü denendi
 README'ye eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, pano ve sabitleme koruması, ekran paylaşımında gizleme, küçük resimler ve yedek konumu eklendi. CONTRIBUTING'e `Security` ve `Backup` klasörleri ile migration, gizlilik ve test kuralları eklendi. Sahip, uzak oturumda kart içeriklerinin kendiliğinden gizlenmesini AnyDesk ile denedi, sorun çıkmadı. Bkz. [[uzak-masaustu]], [[durum]].
+
+## [2026-12-20] is | İkon setindeki kopya dosyalar kaldırıldı
+`AppIcon.appiconset` içinde `icon_32 1.png`, `icon_256 1.png`, `icon_512 1.png` adlı üç dosya asıllarıyla birebir aynıydı ve `Contents.json` 32, 256 ve 512 puntoluk 1x boyutlar için bunları gösteriyordu. JSON asıl dosyalara yönlendirildi, kopyalar silindi; derleme ikonu sorunsuz üretti. Bkz. [[durum]].

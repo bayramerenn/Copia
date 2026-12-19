@@ -40,6 +40,7 @@ guncelleme: 2026-12-20
 - Panelde fare tekerleğiyle kartlar yana kayıyor; Logitech'in yumuşak kaydırmasında da çalışıyor (2026-12-19, sahip denedi). [[panel-ve-yapistirma]]
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - README ve CONTRIBUTING güncellendi: eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, ekran paylaşımı gizliliği, `Security` ve `Backup` klasörleri, katkı kuralları (2026-12-20).
+- Uygulama ikon setindeki " 1" ile biten üç kopya PNG kaldırıldı; ikon seti artık asıl dosyaları kullanıyor (2026-12-20).
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 
 ## Sırada
@@ -49,7 +50,6 @@ guncelleme: 2026-12-20
 - **Ertelenen yedek testleri (sahip "sonra yaparız" dedi, 2026-12-17):** (1) yeni bir Mac'te ya da ikinci bir kullanıcı hesabında geri yükleme; yedek parolası ve escrow anahtarının oraya kendiliğinden kurulduğunu görmek, (2) iCloud'un yalnızca bulutta tuttuğu bir yedek dosyasından geri yükleme. [[yedekleme]], [[acik-sorular]]
 
 - [[acik-sorular]] → "Koddaki riskler": özellikle Ayarlar'da ⌘C kısayolunun sistem genelinde kalabilmesi. Hangilerinin düzeltileceğine sen karar ver.
-- Uygulama ikon setinde ad sonu " 1" olan kopya PNG dosyaları duruyor (`Copia/Assets.xcassets/AppIcon.appiconset/`). Temizlik gerekebilir.
 - Dağıtım: imzalama, notarization, sürüm etiketi ve indirme kanalı yok. Açık kaynak bir uygulama için bir sonraki büyük adım bu görünüyor. [[acik-sorular]]
 - Test hedefi yok. Özellikle şifreleme ve migration'lar için otomatik test eklenmesi düşünülebilir. [[acik-sorular]]
 
