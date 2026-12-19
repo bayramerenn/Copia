@@ -1,7 +1,7 @@
 ---
 amac: "Nerede kaldık?" sorusunun cevabı; projenin şu anki aşaması, bitenler ve sıradaki işler.
 tur: durum
-guncelleme: 2026-12-18
+guncelleme: 2026-12-20
 ---
 # Nerede kaldık?
 
@@ -27,6 +27,8 @@ guncelleme: 2026-12-18
 - Kartı board'a sürükleme düzeltildi: eski bir sürüklemeden kalan kart yanlış board'a atanamıyor, aynı kart tekrar tekrar sürüklenebiliyor, sürüklerken imlecin altında küçük bir kart görünüyor ve çipleri kapatmıyor, geniş resimli bir kart artık yanındaki kartların tıklamalarını çalmıyor; board şeridi panel genişliğince açılıyor (2026-12-18, Claude ekranda denedi). [[panolar]]
 - Kasa anahtarı artık sessizce yeniden üretilmiyor: açık anahtar dosyası kaybolursa gizli anahtardan geri çıkarılıyor, gizli anahtar okunamazsa kilitleme hata veriyor ve panelde uyarı çıkıyor; açılamayan kilitli kart da uyarı veriyor (2026-12-19). [[kilitli-ogeler]]
 - Büyük görsel kopyalanınca arayüz artık donmuyor: çevirme, özet ve yazma arka planda, kopyalama sırasıyla yapılıyor (2026-12-20). [[pano-yakalama]]
+- Resimli kartlarda kaydırma akıcılaştı: panel tam görsel yerine diskte saklanan küçük resmi okuyor; kilitlenen ya da silinen görselin küçük resmi de siliniyor (2026-12-20). [[depolama-ve-arama]]
+- Ayarlar'da "Seçiliyi kopyala" kısayolunu sıfırlamak ya da yeniden kaydetmek artık sistemdeki ⌘C'yi ele geçirmiyor (2026-12-20). [[ayarlar-ve-kisayollar]]
 - Açılış başarısız olursa Copia yarı çalışır halde kalmıyor; "Copia could not start" uyarısı gösterip kapanıyor (2026-12-20). [[mimari]]
 - Copia ilk açılışta "girişte başlasın mı" diye bir kez soruyor; eski kurulumlarda soru çıkmıyor (2026-12-20). [[ayarlar-ve-kisayollar]]
 - Erişilebilirlik izni yoksa izin penceresi her yapıştırmada değil, açılış başına bir kez çıkıyor (2026-12-20). [[panel-ve-yapistirma]]

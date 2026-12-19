@@ -122,3 +122,9 @@ Açılış hatası yalnızca loglanıyordu; Copia çalışıyor görünüp hiçb
 
 ## [2026-12-20] duzeltme | Büyük görsel kopyalanınca donma giderildi
 Yakalama tüm işi ana thread'de yapıyordu. Panodan ham veri okuma ana thread'de kaldı; özet, PNG çevirme ve dosya/veritabanı yazımı seri bir arka plan kuyruğuna taşındı. Sabit test kimliğiyle sahte ana klasörde denendi: metin, dosya, zengin metin ve 113 MB'lık TIFF doğru sırayla kaydedildi, TIFF PNG'ye çevrildi; işleme sırasında ana thread örneklerin tamamında boştaydı. Ekran kontrolü istenmedi. Bkz. [[pano-yakalama]].
+
+## [2026-12-20] duzeltme | Test kopyaları sahibin geçmişine girdi
+Arka plan yakalama testinde gerçek Copia kapatılmadığı için panoya yazılan test içerikleri (iki 55 MB'lık resim dahil yedi kart) sahibin geçmişine kaydedildi; sahip sildi. `derle-ve-dene` skill'ine yalıtılmış test kuralları eklendi: sabit test kimliği, panoya yazan testten önce gerçek Copia'yı kapatmak, ekransız doğrulama. Bkz. [[skiller-ve-ajanlar]].
+
+## [2026-12-20] duzeltme | Resim kaydırması için diskte küçük resim; ⌘C kısayolu
+Panel her kartta tam görseli çözdüğü için büyük ekran görüntülerinde kaydırma takılıyordu. Sahip bellek ve disk seçeneklerinden diske kaydetmeyi seçti: her PNG'nin yanında 640 piksellik bir JPEG küçük resim tutuluyor, bellekte sınırlı bir önbellek var. Gizlilik denetimi sonrası kilitlenen/silinen görselin küçük resmi bellekten de atılıyor, kilitli kartlar küçük resim üretmiyor, açılışta yarım kalan dosyalar temizleniyor. Ayrıca Ayarlar'da kısayol sıfırlanınca ⌘C'nin sistem genelinde kalması düzeltildi. Sabit test kimliğiyle denendi; ⌘C düzeltmesi ekranda denenmedi. Bkz. [[depolama-ve-arama]], [[ayarlar-ve-kisayollar]].

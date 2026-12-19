@@ -27,7 +27,7 @@ Ayarlar okunduğu anda etkili olur; çoğu yerde değer işlem anında `Defaults
 
 `Copia/Support/HotkeyManager.swift`, KeyboardShortcuts kütüphanesiyle dört adlandırılmış kısayolu tanımlar ve `AppDelegate`'teki eylemlere bağlar: paneli aç/kapa (varsayılan ⌘⇧V), sonraki/önceki pano, seçili öğeyi yapıştırmadan kopyala. Tüm kısayollar Ayarlar'dan değiştirilebilir ve tuş bırakılınca (key-up) çalışır.
 
-**Kural:** "Seçiliyi kopyala" varsayılan olarak ⌘C'dir. Sistemin normal kopyalamasını bozmamak için yalnızca panel açıkken etkindir: açılışta kapatılır, `PanelController` paneli gösterirken açar, gizlerken tekrar kapatır. Bu dengeyi bozan bir değişiklik tüm sistemde ⌘C'yi kırar.
+**Kural:** "Seçiliyi kopyala" varsayılan olarak ⌘C'dir. Sistemin normal kopyalamasını bozmamak için yalnızca panel açıkken etkindir: açılışta kapatılır, `PanelController` paneli gösterirken açar, gizlerken tekrar kapatır. Bu dengeyi bozan bir değişiklik tüm sistemde ⌘C'yi kırar. Kütüphane, Ayarlar'da kısayol sıfırlanınca ya da yeniden kaydedilince onu hemen sistem geneline bağlıyor; bu yüzden Ayarlar bu iki işten sonra kısayolu yeniden kapatıyor (2026-12-20).
 
 Panel içindeki gezinme, ⌘P, ⌘E, ⌘L gibi tuşlar global değildir; panelin kendisi yakalar ([[panel-ve-yapistirma]]).
 

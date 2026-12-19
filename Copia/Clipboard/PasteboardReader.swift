@@ -96,7 +96,8 @@ nonisolated struct PasteboardReader {
     }
 
     /// Builds a `ClipItem` from a snapshot: hashes the content, converts images to
-    /// PNG and writes large payloads to the blob store. Slow for big images, so it
+    /// PNG and writes large payloads to the blob store; an image also gets a small
+    /// JPEG thumbnail saved next to its blob. Slow for big images, so it
     /// is meant to run off the main thread.
     /// - Parameter snapshot: The raw content read by `snapshot(from:sourceApp:)`.
     /// - Returns: A populated `ClipItem`, or `nil` if an image cannot be decoded or stored.
@@ -144,6 +145,9 @@ nonisolated struct PasteboardReader {
                   let path = try? blobStore.save(pngData, fileExtension: "png") else { return nil }
             item.kind = .image
             item.blobPath = path
+            // The card shows this small JPEG instead of decoding the full PNG. A failed
+            // write is not fatal: the UI creates a missing thumbnail lazily.
+            ThumbnailStore.write(fromImageData: pngData, forBlobPath: path)
             item.previewText = "Image"
             item.contentHash = Self.hash(imageData)
         }

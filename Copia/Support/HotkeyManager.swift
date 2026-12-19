@@ -39,4 +39,14 @@ enum HotkeyManager {
         // it at startup so ⌘C does not break the system's normal copy behavior.
         KeyboardShortcuts.disable(.copySelected)
     }
+
+    /// Turns the copy shortcut off again after Settings changed or reset it.
+    ///
+    /// The shortcut library registers a shortcut system-wide as soon as it is set,
+    /// so recording or resetting "Copy selected item" in Settings (with the panel
+    /// closed) made Copia take ⌘C from every app until the panel was next opened
+    /// and closed. The panel turns it on again when it opens.
+    static func keepCopyShortcutOffWhilePanelClosed() {
+        KeyboardShortcuts.disable(.copySelected)
+    }
 }

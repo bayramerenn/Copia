@@ -20,6 +20,15 @@ xcodebuild -project Copia.xcodeproj -scheme Copia -configuration Debug -derivedD
 - Proje sahibinin açık bir Copia'sı varsa onu kapatmadan önce sor. İki kopya aynı anda panoyu yoklarsa her kopyayı iki kez kaydedebilir.
 - Yeni bir migration eklediysen eski sürüme geri dönmenin veritabanını açamayabileceğini proje sahibine söyle.
 
+### Yalıtılmış test (gerçek veriye dokunmadan)
+
+- Sabit bir test kimliği kullan: `PRODUCT_BUNDLE_IDENTIFIER=com.bayram.CopiaTest`, sahte ana klasörle başlat: `CFFIXED_USER_HOME=<scratchpad>/fakehome`. Her teste yeni bir kimlik verme; ekran kontrolü izni kimliğe bağlı, her yeni kimlik yeniden izin ister.
+- **Panoya yazan testten önce gerçek Copia'yı kapat** (`/Applications/Copia.app`), test bitince yeniden aç. Mac'te tek pano var; açık kalan gerçek Copia test kopyalarını sahibin geçmişine kaydeder (2026-12-20'de iki 55 MB'lık test resmi böyle girdi, sahip elle sildi).
+- Panel ekran paylaşımından gizli (`sharingType = .none`), ekran görüntüsünde görünmez. Paneli görmen gerekiyorsa yalnızca test derlemesinde geçici olarak `.readOnly` yap ve kaynak dosyayı hemen geri al.
+- Ekran gerekmeyen doğrulamaları ekransız yap: süreç durumu (`sample`), pencere listesi (CGWindowList), veritabanı (`sqlite3 -readonly`).
+- Ekran kontrolünü bir test turu bitmeden bırakma; her bırakış yeni bir onay ister.
+- Giriş öğesi kaydeden testlerde (girişte başlatma) test kopyası macOS'un Giriş Öğeleri listesinde "Copia" adıyla kalabilir; bkz. [[ayarlar-ve-kisayollar]].
+
 ## 3. Çalıştır
 
 ```sh

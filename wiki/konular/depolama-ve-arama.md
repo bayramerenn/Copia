@@ -2,7 +2,7 @@
 amac: Kopyalanan öğelerin nerede, nasıl saklandığını, nasıl arandığını ve ne zaman silindiğini özetler.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-18
+guncelleme: 2026-12-20
 ---
 
 # Depolama ve arama
@@ -11,6 +11,7 @@ guncelleme: 2026-12-18
 
 - **Veritabanı:** `~/Library/Application Support/Copia/paste.sqlite`. GRDB'nin `DatabaseQueue`'su ile açılır (tek bağlantı, yazmalar sırayla). Kurulum ve şema: `Copia/Storage/Database.swift`.
 - **Büyük içerik (blob):** resim, RTF/HTML ve kilitli öğelerin şifreli dosyaları `.../Copia/blobs/` altında durur. Veritabanında yalnızca göreli yol (`blobs/<uuid>.<uzantı>`) tutulur. Bkz. `Copia/Storage/BlobStore.swift`, karar: [[blob-deposu]].
+- **Küçük resimler:** her PNG görselin yanında en fazla 640 piksel genişlikte bir `<uuid>.thumb.jpg` durur. Panel tam görseli değil bunu okur; büyük ekran görüntülerinde kaydırma bu yüzden akıcı. Yakalarken yazılır, yoksa ilk gösterimde üretilir. Bellekte en fazla 40 MB'lık bir önbellek tutulur, fazlası atılır. Kilitli görselin küçük resmi tutulmaz: kilitlenince dosya ve bellekteki kopya silinir, açılan kilitli görselin küçük resmi yalnızca kartın kendisinde durur. Açılışta yarım kalmış geçici dosyalar ve görseli silinmiş küçük resimler temizlenir. Bkz. `Copia/Storage/ThumbnailStore.swift`, `Copia/UI/ThumbnailCache.swift`.
 - **Tüm okuma/yazma:** `Copia/Storage/ClipRepository.swift`. Modeller: `Copia/Storage/ClipItem.swift`, `Copia/Storage/Board.swift`.
 - Açılışta `PRAGMA secure_delete = ON` çalışır: silinen veri dosyada sıfırlarla ezilir. Kilitlenen bir öğenin eski düz metni dosyanın boş sayfalarında kalmasın diye vardır. Kaldırmayın.
 
@@ -45,7 +46,7 @@ guncelleme: 2026-12-18
 ## Tuzaklar
 
 - Blob yolu her zaman göreli tutulmalı; mutlak yol yazarsanız kullanıcı adı/dizin değişince bozulur.
-- Bir kaydı silen her yol blob'unu da silmeli; aksi halde `blobs/` klasöründe yetim dosya birikir.
+- Bir kaydı silen her yol blob'unu da silmeli; aksi halde `blobs/` klasöründe yetim dosya birikir. Bütün silmeler `ClipRepository` içindeki tek bir yardımcıdan geçer; o yardımcı küçük resmi de (dosya ve bellek) siler.
 - "Geçmişi sil" (`deleteAll`) iki türlüdür: biri saklama temizliği gibi sabitlenmiş ve pano öğelerini korur, diğeri (yalnızca Ayarlar'da) her şeyi siler. Ayrıntı: [[panolar]].
 
 **İlgili sayfalar:** [[mimari]], [[pano-yakalama]], [[panolar]], [[kilitli-ogeler]], [[gizlilik]], [[fts5-arama]], [[blob-deposu]], [[sonsuz-gecmis]], [[pano-ogeleri-korunur]]

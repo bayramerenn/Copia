@@ -23,6 +23,8 @@ struct ClipCardView: View {
     private var isConcealed: Bool { item.isLocked && revealed == nil }
     /// The card's current height, measured so the drag preview can match the card.
     @State private var cardHeight: CGFloat = 240
+    /// The loaded thumbnail of an image item; made off the main thread.
+    @State private var loadedThumbnail: Thumbnail?
     /// The pointer's last position over the card, in the card's coordinates; the
     /// drag preview places its thumbnail there.
     @State private var pointerLocation: CGPoint = .zero
@@ -42,6 +44,7 @@ struct ClipCardView: View {
         .frame(width: 240)
         .frame(maxHeight: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { cardHeight = $0 }
+        .task(id: thumbnailSource) { await loadThumbnail() }
         .background(Color(nsColor: .windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 16))
         // Clipping only affects drawing: a wide image filled to the card's height
@@ -236,14 +239,53 @@ struct ClipCardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// The decoded image for an image item: from the decrypted bytes when revealed,
-    /// otherwise from the blob file.
+    /// What the thumbnail is made from; changes when a locked item is revealed or hidden.
+    private var thumbnailSource: String? {
+        guard item.kind == .image, !isConcealed else { return nil }
+        if revealed != nil { return "revealed:" + item.id }
+        return item.blobPath
+    }
+
+    /// The thumbnail to draw: the one loaded for this card, or an already cached one
+    /// so a card scrolled back into view does not flash empty.
+    private var thumbnail: Thumbnail? {
+        if let loadedThumbnail { return loadedThumbnail }
+        guard revealed == nil, let path = item.blobPath else { return nil }
+        return ThumbnailCache.cached(path)
+    }
+
+    /// The thumbnail as an image for SwiftUI, or `nil` while it is loading.
     private var image: NSImage? {
+        thumbnail.map { NSImage(cgImage: $0.image, size: .zero) }
+    }
+
+    /// Loads the thumbnail of an image item off the main thread. Full images used
+    /// to be decoded on every redraw, which made scrolling past large screenshots
+    /// stutter. Revealed locked images are not cached beyond this card.
+    private func loadThumbnail() async {
+        loadedThumbnail = nil
+        guard item.kind == .image else { return }
         if let revealed {
-            return revealed.blobData.flatMap(NSImage.init(data:))
+            guard let data = revealed.blobData else { return }
+            let made = await Task.detached(priority: .userInitiated) {
+                ThumbnailCache.uncachedThumbnail(of: data)
+            }.value
+            // A detached task is not cancelled with this one: if the card was hidden
+            // again meanwhile, do not keep the decrypted picture in its state.
+            guard !Task.isCancelled else { return }
+            loadedThumbnail = made
+            return
         }
-        guard let path = item.blobPath, let url = BlobStore.absoluteURL(for: path) else { return nil }
-        return NSImage(contentsOf: url)
+        guard let path = item.blobPath, let url = BlobStore.absoluteURL(for: path) else { return }
+        if let cached = ThumbnailCache.cached(path) {
+            loadedThumbnail = cached
+            return
+        }
+        let made = await Task.detached(priority: .userInitiated) {
+            ThumbnailCache.thumbnail(of: url, key: path)
+        }.value
+        guard !Task.isCancelled else { return }
+        loadedThumbnail = made
     }
 
     /// The card body for content that may be shown, rendered per item kind.
@@ -435,8 +477,8 @@ struct ClipCardView: View {
         case .file:
             return nil
         case .image:
-            if let image, let rep = image.representations.first {
-                return "\(rep.pixelsWide) × \(rep.pixelsHigh)"
+            if let thumbnail {
+                return "\(thumbnail.pixelWidth) × \(thumbnail.pixelHeight)"
             }
             return nil
         }

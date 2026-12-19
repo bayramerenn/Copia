@@ -751,6 +751,7 @@ struct ShortcutsSettingsView: View {
                     Button("Reset shortcuts to default…") {
                         KeyboardShortcuts.reset(.togglePanel, .copySelected,
                                                 .showNextBoard, .showPreviousBoard)
+                        HotkeyManager.keepCopyShortcutOffWhilePanelClosed()
                     }
                 }
             }
@@ -771,7 +772,13 @@ private struct ShortcutRow: View {
         HStack {
             Text(title)
             Spacer()
-            KeyboardShortcuts.Recorder(for: name)
+            KeyboardShortcuts.Recorder(for: name) { _ in
+                // Setting a shortcut registers it right away; the copy shortcut must
+                // stay off while the panel is closed (Settings closes the panel).
+                if name == .copySelected {
+                    HotkeyManager.keepCopyShortcutOffWhilePanelClosed()
+                }
+            }
         }
     }
 }

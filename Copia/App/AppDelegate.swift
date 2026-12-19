@@ -44,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.repository = repository
             AppEnvironment.shared.repository = repository
             let blobStore = try BlobStore()
+            // Clear thumbnail files a crash may have left behind, off the main thread.
+            Task.detached(priority: .utility) { ThumbnailStore.sweepLeftovers() }
             let reader = PasteboardReader(blobStore: blobStore)
             let vault = try SecureVault()
             let backupService = BackupService(repository: repository, vault: vault)

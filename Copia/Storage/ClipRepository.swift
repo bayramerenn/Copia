@@ -53,17 +53,15 @@ nonisolated final class ClipRepository: Sendable {
         }
     }
 
-    /// Deletes the item from the database and removes its on-disk blob, if any.
+    /// Deletes the item from the database and removes its on-disk blob and the
+    /// blob's thumbnail, if any.
     /// - Parameter item: The item to delete.
     /// - Throws: A database error if the delete fails.
     func delete(_ item: ClipItem) throws {
         _ = try queue.write { db in
             try ClipItem.deleteOne(db, key: item.id)
         }
-        if let path = item.blobPath,
-           let url = BlobStore.absoluteURL(for: path) {
-            try? FileManager.default.removeItem(at: url)
-        }
+        removeBlobs(of: [item])
     }
 
     /// Deletes clipboard items and removes their on-disk blob files.
@@ -103,14 +101,12 @@ nonisolated final class ClipRepository: Sendable {
         removeBlobs(of: removed)
     }
 
-    /// Removes the on-disk blob files backing the given items.
+    /// Removes the on-disk blob files backing the given items, together with
+    /// their thumbnails (see `removeBlobFile(at:)`).
     /// - Parameter items: The items whose blobs should be deleted.
     private func removeBlobs(of items: [ClipItem]) {
         for item in items {
-            if let path = item.blobPath,
-               let url = BlobStore.absoluteURL(for: path) {
-                try? FileManager.default.removeItem(at: url)
-            }
+            if let path = item.blobPath { removeBlobFile(at: path) }
         }
     }
 
@@ -324,7 +320,7 @@ nonisolated final class ClipRepository: Sendable {
 
     /// Updates the text content. If `rtfData` is provided the item is stored as
     /// rich text (a new blob is written); otherwise it reverts to plain text.
-    /// The old blob is deleted in either case.
+    /// The old blob (and its thumbnail, if any) is deleted in either case.
     /// - Parameters:
     ///   - itemId: The identifier of the item to update.
     ///   - newText: The new plain-text content.
@@ -352,9 +348,7 @@ nonisolated final class ClipRepository: Sendable {
             item.lastUsedAt = Date()
             try item.update(db)
         }
-        if let stalePath, let url = BlobStore.absoluteURL(for: stalePath) {
-            try? FileManager.default.removeItem(at: url)
-        }
+        if let stalePath { removeBlobFile(at: stalePath) }
     }
 
     /// Performs a full-text search via FTS5 (prefix matching: "keyc" → "Keycloak").
@@ -509,7 +503,8 @@ nonisolated struct RevealedClip: Sendable {
 extension ClipRepository {
     /// Locks an item: encrypts its text, preview and blob with the vault's public
     /// key (no prompt needed), clears the plaintext columns (which also removes the
-    /// item from the search index) and deletes the plaintext blob file.
+    /// item from the search index) and deletes the plaintext blob file and its
+    /// thumbnail. Nothing is deleted if the lock fails.
     /// Does nothing if the item is missing or already locked.
     /// - Parameters:
     ///   - itemId: The identifier of the item to lock.
@@ -610,7 +605,9 @@ extension ClipRepository {
     }
 
     /// Removes the lock from an item: writes its decrypted content back as plaintext
-    /// and deletes the encrypted blob file.
+    /// and deletes the encrypted blob file. No thumbnail is written for a restored
+    /// plaintext image here: this runs on the main thread, and the UI creates a
+    /// missing thumbnail lazily off the main thread.
     /// - Parameters:
     ///   - itemId: The identifier of the item to unlock.
     ///   - vault: The vault used for decryption.
@@ -648,12 +645,20 @@ extension ClipRepository {
         if let path = item.blobPath { removeBlobFile(at: path) }
     }
 
-    /// Deletes a blob file given its stored relative path; missing files are ignored.
+    /// Deletes a blob file given its stored relative path, together with the
+    /// thumbnail saved next to it; missing files are ignored. Every place that
+    /// deletes a blob goes through here, so no thumbnail is ever left behind and a
+    /// locked item never keeps a plaintext thumbnail. Blobs that never have a
+    /// thumbnail (RTF, sealed) make the thumbnail removal a no-op.
     /// - Parameter relativePath: The relative path stored in `ClipItem.blobPath`.
-    private func removeBlobFile(at relativePath: String) {
+    fileprivate func removeBlobFile(at relativePath: String) {
         if let url = BlobStore.absoluteURL(for: relativePath) {
             try? FileManager.default.removeItem(at: url)
         }
+        ThumbnailStore.remove(forBlobPath: relativePath)
+        // The decoded thumbnail may still be in memory; drop it too, so a locked or
+        // deleted image leaves no plaintext copy behind.
+        ThumbnailCache.evict(relativePath)
     }
 }
 
