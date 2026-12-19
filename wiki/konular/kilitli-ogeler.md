@@ -2,7 +2,7 @@
 amac: Kilitli öğelerin nasıl şifrelendiğini, Touch ID oturumunun nasıl işlediğini ve uygulama kilidini açıklar.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-19
 ---
 
 # Kilitli öğeler
@@ -23,6 +23,7 @@ Hassas bir öğe ⌘L ile ya da güvenli bir panoya bırakılarak kilitlenir. Ki
 - **Açmak Touch ID ister:** özel anahtar Secure Enclave'de (çipteki güvenli bölge) `.userPresence` erişim koşuluyla durur; kullanıcı doğrulanmadan bu uygulama dahil kimse kullanamaz. Diskteki `vault-key` dosyası sadece bu Mac'te işe yarayan bir tutamaçtır.
 - Secure Enclave olmayan Mac'lerde özel anahtar giriş anahtarlığında durur; koruma daha zayıftır (diğer uygulamalara karşı korur, bu sürecin kendisine karşı değil).
 - Anahtar dosyaları `Application Support/Copia/` altında, 0600 izinle yazılır.
+- **Anahtar asla yenisiyle değiştirilmez.** Yeni anahtar çifti yalnızca hiç gizli anahtar yokken (ilk kilitlemede) üretilir. `vault-public` kaybolur ya da bozulursa açık anahtar `vault-key`'den Touch ID'siz geri çıkarılıp yeniden yazılır; `vault-key` var ama okunamıyorsa kilitleme hata verir. Neden: eskiden `vault-public` okunamayınca yeni çift `vault-key`'in üstüne yazılıyor, o ana kadarki kilitli kartlar sessizce açılamaz oluyordu (2026-12-19).
 
 ## Kilitlenince veriye ne olur
 

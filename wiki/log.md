@@ -80,3 +80,6 @@ Sahip ilk kartı sürükleyince kopyanın imleçten uzakta çıktığını, kart
 
 ## [2026-12-19] is | Fare tekerleğiyle kartlar arasında kaydırma
 Sahip yüzlerce kart arasında ok tuşlarıyla tek tek gitmenin yavaş olduğunu söyledi ve seçeneklerden fare tekerleğini seçti. İlk sürüm dikey olayı yatay olaya çeviriyordu; düz tekerlekte yavaş kaldı, sahibin Logitech faresinde hiç çalışmadı. Geçici bir kayıtla farenin evresiz, tık başına ~103 noktalık hassas olaylar gönderdiği görüldü; artık imlecin altındaki yana kayan alan doğrudan kaydırılıyor. Sahip Logitech faresiyle doğruladı. Bu süreçte Claude kısa bir "bozulmuş" bildirimini yanlış okuyup çalışan değişikliği bir kez geri aldı. Bkz. [[panel-ve-yapistirma]].
+
+## [2026-12-19] duzeltme | Kasa anahtarı sessizce yeniden üretilmiyor
+Gemini incelemesinde de çıkan risk: `vault-public` okunamazsa Copia yeni anahtar çiftini `vault-key`'in üstüne yazıyor, eski kilitli kartlar sessizce açılamaz oluyordu. Artık açık anahtar gizli anahtardan geri çıkarılıyor; gizli anahtar okunamıyorsa kilitleme hata veriyor, yeni çift yalnızca hiç anahtar yokken üretiliyor. Gerçek `SecureVault` dosyası geçici bir klasörde beş senaryoyla (Secure Enclave ile) denendi, hepsi geçti. Kilitleme hatasının kullanıcıya gösterilmemesi yeni açık soru olarak eklendi. Bkz. [[kilitli-ogeler]], [[acik-sorular]].

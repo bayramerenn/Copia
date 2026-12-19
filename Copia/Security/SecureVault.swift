@@ -166,22 +166,67 @@ nonisolated final class SecureVault: Sendable {
                                        outputByteCount: 32)
     }
 
-    /// Returns the vault's public key, creating the key pair if it does not exist yet.
+    /// Returns the vault's public key, creating the key pair only on first use.
+    ///
+    /// A new key pair replaces the private key, which would leave every item locked
+    /// so far unopenable. So when the public key file is missing or unreadable but
+    /// a private key exists, the public key is derived from the private key (no
+    /// prompt) and written back; if the private key exists but cannot be read, this
+    /// throws instead of creating a new pair.
     /// - Returns: The P-256 public key used for sealing.
-    /// - Throws: `SecureVaultError.keyUnavailable` if the key pair cannot be created or read.
+    /// - Throws: `SecureVaultError.keyUnavailable` if a private key exists but cannot
+    ///   be read, or if a new key pair cannot be created.
     private func publicKey() throws -> P256.KeyAgreement.PublicKey {
         if let data = try? Data(contentsOf: publicKeyURL),
            let key = try? P256.KeyAgreement.PublicKey(x963Representation: data) {
             return key
         }
+        if privateKeyExists {
+            let key = try publicKeyFromPrivateKey()
+            // Best effort: sealing works without the file, it is only a shortcut.
+            try? Self.writeProtected(key.x963Representation, to: publicKeyURL)
+            return key
+        }
         return try createKeyPair()
     }
 
+    /// Whether a vault private key is stored (enclave handle file or keychain item),
+    /// whether or not it can currently be read.
+    private var privateKeyExists: Bool {
+        usesSecureEnclave
+            ? FileManager.default.fileExists(atPath: enclaveKeyURL.path)
+            : readSoftwareKey() != nil
+    }
+
+    /// Derives the public key from the stored private key. Never prompts: creating
+    /// the enclave key object from its handle and reading its public half need no
+    /// authentication; only key agreement does.
+    /// - Returns: The vault's public key.
+    /// - Throws: `SecureVaultError.keyUnavailable` if the private key cannot be read.
+    private func publicKeyFromPrivateKey() throws -> P256.KeyAgreement.PublicKey {
+        if usesSecureEnclave {
+            guard let handle = try? Data(contentsOf: enclaveKeyURL),
+                  let privateKey = try? SecureEnclave.P256.KeyAgreement.PrivateKey(
+                      dataRepresentation: handle) else {
+                throw SecureVaultError.keyUnavailable
+            }
+            return privateKey.publicKey
+        }
+        guard let raw = readSoftwareKey(),
+              let privateKey = try? P256.KeyAgreement.PrivateKey(rawRepresentation: raw) else {
+            throw SecureVaultError.keyUnavailable
+        }
+        return privateKey.publicKey
+    }
+
     /// Creates a new key pair, stores the private half (enclave handle or keychain item)
-    /// and the public half on disk, and returns the public key.
+    /// and the public half on disk, and returns the public key. Refuses to replace an
+    /// existing private key.
     /// - Returns: The new public key.
-    /// - Throws: `SecureVaultError.keyUnavailable` if the key cannot be created or stored.
+    /// - Throws: `SecureVaultError.keyUnavailable` if a private key already exists or
+    ///   the key cannot be created or stored.
     private func createKeyPair() throws -> P256.KeyAgreement.PublicKey {
+        guard !privateKeyExists else { throw SecureVaultError.keyUnavailable }
         let publicKey: P256.KeyAgreement.PublicKey
         if usesSecureEnclave {
             var error: Unmanaged<CFError>?
