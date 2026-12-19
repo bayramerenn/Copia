@@ -16,7 +16,9 @@ Thanks for your interest in contributing!
 - `Copia/Security` — locked items (Secure Enclave encryption, Touch ID session) and screen-sharing detection.
 - `Copia/Backup` — password-encrypted iCloud Drive backup and restore, including the escrow copies of locked items.
 - `Copia/UI` — the floating panel, cards, boards, and settings.
-- `Copia/Support` — hotkeys, login item, shared helpers.
+- `Copia/Support` — hotkeys, login item, in-app updates (Sparkle), shared helpers.
+- `CopiaTests` — unit tests (migrations, repository, search, backup crypto, thumbnails).
+- `scripts` — the release script (Developer ID signing, notarization, appcast).
 
 See `CLAUDE.md` for a deeper architecture walkthrough.
 
@@ -26,8 +28,8 @@ See `CLAUDE.md` for a deeper architecture walkthrough.
 - Add English documentation comments (`///`) to every new or changed type, method, property, and enum case.
 - Keep changes focused: one feature or fix per pull request.
 - Database schema changes go in a new migration in `AppDatabase.migrator`; never edit an existing one.
-- Never store, log, or send clipboard contents anywhere but the local database; Copia makes no network requests.
-- There is no test target yet, so try your change in the running app.
+- Never store, log, or send clipboard contents anywhere but the local database. The only network access is Sparkle's update check; do not add any other.
+- Add or update unit tests in `CopiaTests/` for storage, search, migration and backup changes, and run `xcodebuild -project Copia.xcodeproj -scheme Copia -destination 'platform=macOS' test`. Tests must use in-memory databases and temporary folders, never the real Application Support data. UI changes still need a try in the running app.
 - Make sure `xcodebuild -project Copia.xcodeproj -scheme Copia build` succeeds before opening a PR.
 
 ## Reporting issues

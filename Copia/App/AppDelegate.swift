@@ -24,12 +24,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Observer token for `.securitySessionUnlocked`, used to back up locked items.
     private var unlockObserver: NSObjectProtocol?
 
-    /// Sets up the database, stores, monitor, hotkey, and status item once the app finishes launching.
+    /// Sets up the database, stores, monitor, hotkey, updater, and status item once the app finishes launching.
+    /// As the unit tests' host app it sets nothing up and returns at once.
     ///
     /// Enforces a single running instance. A startup failure is logged and shown
     /// to the user, and the app quits instead of running half set up.
     /// - Parameter notification: The launch notification sent by AppKit.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // As the unit tests' host app, set nothing up: no database, clipboard
+        // monitor, hotkeys, panel, backups, login item or prompts. The tests build
+        // their own in-memory stores and must never touch the real data. This runs
+        // before the single-instance guard, which would otherwise quit the test host
+        // whenever the installed Copia (same bundle id) is running.
+        if Self.isRunningUnitTests { return }
         // Single-instance guard: quit if another copy with the same bundle id is running.
         let bundleId = Bundle.main.bundleIdentifier ?? ""
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
@@ -51,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let backupService = BackupService(repository: repository, vault: vault)
             self.backupService = backupService
             AppEnvironment.shared.backupService = backupService
+            AppEnvironment.shared.updateController = UpdateController()
 
             monitor = ClipboardMonitor(reader: reader, repository: repository)
             let paster = Paster(monitor: monitor, repository: repository)
@@ -79,6 +87,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSLog("Copia: startup error: \(error)")
             reportStartupFailure(error)
         }
+    }
+
+    /// Whether this process is the host app of an XCTest run (the `CopiaTests`
+    /// bundle is injected into it). Checks the environment variables Xcode sets for
+    /// a test run and, as a fallback, whether the XCTest runtime is loaded.
+    nonisolated static var isRunningUnitTests: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["XCTestConfigurationFilePath"] != nil
+            || environment["XCTestBundlePath"] != nil
+            || environment["XCTestSessionIdentifier"] != nil
+            || NSClassFromString("XCTestCase") != nil
     }
 
     /// Tells the user that Copia could not start, then quits.
@@ -268,7 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// app icon), so macOS tints it for light and dark menu bars. If the asset is
     /// missing, the `doc.on.clipboard` system symbol is used instead.
     ///
-    /// Left-click toggles the panel; right-click shows the Settings/Quit menu.
+    /// Left-click toggles the panel; right-click shows the status menu (Settings, Check for Updates when available, Quit).
     private func setUpStatusItem() {
         let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         self.statusItem = statusItem
@@ -293,13 +312,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Builds and displays the status item's Settings/Quit menu, then detaches it so left-click keeps working.
+    /// Builds and displays the status item's menu (Settings, "Check for Updates…" when this build
+    /// can update itself, Quit), then detaches it so left-click keeps working.
     private func showStatusMenu() {
         let menu = NSMenu()
         let settings = NSMenuItem(title: "Settings…",
                                   action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        if AppEnvironment.shared.updateController?.isAvailable == true {
+            let updates = NSMenuItem(title: "Check for Updates…",
+                                     action: #selector(checkForUpdates), keyEquivalent: "")
+            updates.target = self
+            menu.addItem(updates)
+        }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Copia",
                                 action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
@@ -312,5 +338,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opens the Settings window on the current Space and brings it to the front.
     @objc private func openSettings() {
         SettingsWindow.show()
+    }
+
+    /// Checks for a new Copia version now (status menu action).
+    @objc private func checkForUpdates() {
+        AppEnvironment.shared.updateController?.checkForUpdates()
     }
 }

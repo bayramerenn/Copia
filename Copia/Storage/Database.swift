@@ -36,7 +36,9 @@ nonisolated enum AppDatabase {
     }
 
     /// The migrator defining the database schema across versioned migrations.
-    private static var migrator: DatabaseMigrator {
+    /// Internal (not private) so the unit tests can migrate an in-memory database,
+    /// including only up to an older migration to test upgrades from it.
+    static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
         migrator.registerMigration("v1") { db in

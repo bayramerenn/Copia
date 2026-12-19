@@ -10,9 +10,21 @@
 		F1DB25492FFFA1510084A02D /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0001 /* GRDB */; };
 		F1DB254A2FFFA1510084A02D /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0002 /* KeyboardShortcuts */; };
 		F1DB254B2FFFA1510084A02D /* Defaults in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0003 /* Defaults */; };
+		F1DB254C2FFFA1510084A02D /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000B0004 /* Sparkle */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		A20000000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F1DB250C2FFF9F5D0084A02D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F1DB25132FFF9F5D0084A02D;
+			remoteInfo = Copia;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		A20000000000000000000001 /* CopiaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CopiaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F1DB25142FFF9F5D0084A02D /* Copia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Copia.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -20,6 +32,11 @@
 		F1DB25162FFF9F5D0084A02D /* Copia */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Copia;
+			sourceTree = "<group>";
+		};
+		A20000000000000000000002 /* CopiaTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CopiaTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -30,8 +47,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				F1DB254B2FFFA1510084A02D /* Defaults in Frameworks */,
+				F1DB254C2FFFA1510084A02D /* Sparkle in Frameworks */,
 				F1DB254A2FFFA1510084A02D /* KeyboardShortcuts in Frameworks */,
 				F1DB25492FFFA1510084A02D /* GRDB in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -42,6 +67,7 @@
 			isa = PBXGroup;
 			children = (
 				F1DB25162FFF9F5D0084A02D /* Copia */,
+				A20000000000000000000002 /* CopiaTests */,
 				F1DB25152FFF9F5D0084A02D /* Products */,
 			);
 			sourceTree = "<group>";
@@ -50,6 +76,7 @@
 			isa = PBXGroup;
 			children = (
 				F1DB25142FFF9F5D0084A02D /* Copia.app */,
+				A20000000000000000000001 /* CopiaTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -77,10 +104,34 @@
 				A100000000000000000B0001 /* GRDB */,
 				A100000000000000000B0002 /* KeyboardShortcuts */,
 				A100000000000000000B0003 /* Defaults */,
+				A100000000000000000B0004 /* Sparkle */,
 			);
 			productName = Copia;
 			productReference = F1DB25142FFF9F5D0084A02D /* Copia.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A20000000000000000000003 /* CopiaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A2000000000000000000000B /* Build configuration list for PBXNativeTarget "CopiaTests" */;
+			buildPhases = (
+				A20000000000000000000004 /* Sources */,
+				A20000000000000000000005 /* Frameworks */,
+				A20000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A20000000000000000000008 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A20000000000000000000002 /* CopiaTests */,
+			);
+			name = CopiaTests;
+			packageProductDependencies = (
+			);
+			productName = CopiaTests;
+			productReference = A20000000000000000000001 /* CopiaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -94,6 +145,10 @@
 				TargetAttributes = {
 					F1DB25132FFF9F5D0084A02D = {
 						CreatedOnToolsVersion = 26.2;
+					};
+					A20000000000000000000003 = {
+						CreatedOnToolsVersion = 26.2;
+						TestTargetID = F1DB25132FFF9F5D0084A02D;
 					};
 				};
 			};
@@ -110,6 +165,7 @@
 				A100000000000000000A0001 /* XCRemoteSwiftPackageReference "GRDB" */,
 				A100000000000000000A0002 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 				A100000000000000000A0003 /* XCRemoteSwiftPackageReference "Defaults" */,
+				A100000000000000000A0004 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F1DB25152FFF9F5D0084A02D /* Products */;
@@ -117,12 +173,20 @@
 			projectRoot = "";
 			targets = (
 				F1DB25132FFF9F5D0084A02D /* Copia */,
+				A20000000000000000000003 /* CopiaTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		F1DB25122FFF9F5D0084A02D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -139,7 +203,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A20000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A20000000000000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F1DB25132FFF9F5D0084A02D /* Copia */;
+			targetProxy = A20000000000000000000007 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		F1DB251D2FFF9F5F0084A02D /* Debug */ = {
@@ -276,9 +355,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Copia-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -290,6 +371,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.Copia;
 				PRODUCT_NAME = Copia;
 				REGISTER_APP_GROUPS = YES;
+				SPARKLE_PUBLIC_ED_KEY = "+sqyXnpsXcGIth1RPhTn5Mbhjl6p3fJtLhZZu0h0Y0E=";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -309,9 +391,11 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Copia-Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -323,12 +407,57 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.Copia;
 				PRODUCT_NAME = Copia;
 				REGISTER_APP_GROUPS = YES;
+				SPARKLE_PUBLIC_ED_KEY = "+sqyXnpsXcGIth1RPhTn5Mbhjl6p3fJtLhZZu0h0Y0E=";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A20000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = Q3AY3CJ5UB;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.CopiaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Copia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Copia";
+			};
+			name = Debug;
+		};
+		A2000000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = Q3AY3CJ5UB;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bayram.CopiaTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Copia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Copia";
 			};
 			name = Release;
 		};
@@ -349,6 +478,15 @@
 			buildConfigurations = (
 				F1DB25202FFF9F5F0084A02D /* Debug */,
 				F1DB25212FFF9F5F0084A02D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A2000000000000000000000B /* Build configuration list for PBXNativeTarget "CopiaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A20000000000000000000009 /* Debug */,
+				A2000000000000000000000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -380,6 +518,14 @@
 				minimumVersion = 8.0.0;
 			};
 		};
+		A100000000000000000A0004 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -397,6 +543,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A100000000000000000A0003 /* XCRemoteSwiftPackageReference "Defaults" */;
 			productName = Defaults;
+		};
+		A100000000000000000B0004 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A100000000000000000A0004 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

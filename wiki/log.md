@@ -139,3 +139,12 @@ Sahip mor ve pastel geçişli yapay zekâ çıktılarını istemedi; Claude'un b
 
 ## [2026-12-20] is | Menü çubuğu simgesi logoya çevrildi
 Sahip menü çubuğunda da logonun görünmesini istedi. Renkli logo 18 pikselde okunmadığı için metal kartlardan tek renkli bir siluet çıkarıldı ve `MenuBarIcon` şablon görseli olarak eklendi; `AppDelegate` artık sistem simgesi yerine bunu kullanıyor. Test kimliği ve sahte ana klasörle çalıştırılıp menü çubuğunda ekran görüntüsüyle görüldü. Bkz. [[uygulama-ikonu]], [[menu-cubugu-ajani]].
+
+## [2026-12-20] karar | Dağıtım: Developer ID, ayrı release reposu, Sparkle
+Sahip ücretli Apple Developer üyeliği alacak, yeni sürümün kullanıcıya kendiliğinden haber verilmesini istedi ve ileride ücretli olma ihtimalini sordu. Karar: Developer ID + notarization, sahibin Mac'inde çalışan `scripts/release.sh`, zip ve appcast için ayrı public `Copia-releases` reposu (kod reposu private olsa da güncelleme sürer), Sparkle ile güncelleme. "Ağa çıkmaz" ilkesine güncelleme kontrolü istisnası eklendi; pano içeriği yine gönderilmiyor. Bkz. [[dagitim-ve-guncelleme]], [[dagitim]], [[yalnizca-yerel-veri]].
+
+## [2026-12-20] is | Birim testleri ve Sparkle eklendi
+`CopiaTests` hedefi eklendi (39 test: migration, kayıt deposu, arama, yedek şifrelemesi, escrow, küçük resimler); test sırasında uygulama hiçbir şey kurmuyor ve dosyalar geçici bir ana klasöre gidiyor, gerçek verinin değişmediği kontrol edildi. Sparkle paketi, Hardened Runtime, Ayarlar'da güncelleme bölümü ve menüde "Check for Updates…" eklendi; imza anahtarı girilene kadar güncelleme kontrolü kapalı. İlk sürüm sahibin sertifika ve anahtar kurulumunu bekliyor. Bkz. [[dagitim]].
+
+## [2026-12-20] is | Yayın için kurulum ve gizlilik düzeltmeleri
+Gizlilik denetimi engel bulmadı; önerileri uygulandı: script açık anahtarı olmayan sürümü reddediyor, sürüm notları appcast'in içine yazılıyor (güncelleme penceresi web sayfası yüklemiyor), Sparkle'ın sistem bilgisi gönderimi kapalı, test sırasında anahtar zinciri okunmuyor ve yazılmıyor. Sahip bireysel geliştirici; script Apple'ın bulut Developer ID sertifikasını kullanıyor. Sahip `copia-notary` notarization profilini ve Sparkle imza anahtarını kurdu, açık anahtar projeye yazıldı. Bkz. [[dagitim]].

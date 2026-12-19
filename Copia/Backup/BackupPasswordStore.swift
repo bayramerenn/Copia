@@ -20,6 +20,8 @@ nonisolated enum BackupPasswordStore {
     /// Reads the saved backup password.
     /// - Returns: The password, or `nil` if none is saved or it cannot be read.
     static func load() -> String? {
+        // The test host shares the real app's keychain items; never read them in tests.
+        if AppDelegate.isRunningUnitTests { return nil }
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -34,6 +36,8 @@ nonisolated enum BackupPasswordStore {
     /// - Returns: `true` if the password was stored.
     @discardableResult
     static func save(_ password: String) -> Bool {
+        // The test host shares the real app's keychain items; never overwrite them in tests.
+        if AppDelegate.isRunningUnitTests { return false }
         let data = Data(password.utf8)
         let status = SecItemUpdate(baseQuery as CFDictionary,
                                    [kSecValueData as String: data] as CFDictionary)
@@ -47,6 +51,8 @@ nonisolated enum BackupPasswordStore {
 
     /// Deletes the saved backup password, if any.
     static func delete() {
+        // The test host shares the real app's keychain items; never delete them in tests.
+        if AppDelegate.isRunningUnitTests { return }
         SecItemDelete(baseQuery as CFDictionary)
     }
 }

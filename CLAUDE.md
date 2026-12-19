@@ -8,12 +8,18 @@ A native clipboard manager for macOS (a Paste-style app). It runs as a menu bar 
 
 ## Building and Running
 
-Xcode project, no test target. SPM dependencies: GRDB.swift, KeyboardShortcuts, Defaults.
+Xcode project with an app-hosted unit test target (`CopiaTests/`). SPM dependencies: GRDB.swift, KeyboardShortcuts, Defaults, Sparkle.
 
 ```sh
 # Build (Release is used if no scheme is specified)
 xcodebuild -project Copia.xcodeproj -scheme Copia -configuration Debug build
+
+# Unit tests (in-memory databases; the scheme points CFFIXED_USER_HOME at a temp folder,
+# and AppDelegate sets nothing up in the test host, so real data is never touched)
+xcodebuild -project Copia.xcodeproj -scheme Copia -destination 'platform=macOS' test
 ```
+
+Releases are built, signed with Developer ID, notarized and published by `scripts/release.sh` on the owner's Mac (see `wiki/konular/dagitim.md`). In-app updates use Sparkle (`Copia/Support/UpdateController.swift`); the appcast lives in the public `Copia-releases` repository. Update checks stay off in builds without `SPARKLE_PUBLIC_ED_KEY`.
 
 The normal development flow is opening `Copia.xcodeproj` in Xcode and hitting ⌘R. Auto-paste (synthesizing Cmd+V) requires Accessibility permission; for this reason the App Sandbox is disabled (`ENABLE_APP_SANDBOX = NO`) — do not enable it. Deployment target: macOS 14.0.
 

@@ -104,6 +104,10 @@ struct GeneralSettingsView: View {
                 Toggle("Show in Menu Bar", isOn: $showInMenuBar)
             }
 
+            if let updates = AppEnvironment.shared.updateController, updates.isAvailable {
+                UpdatesSection(updates: updates)
+            }
+
             Section {
                 Picker("Paste", selection: $pasteTarget) {
                     Text("To active app").tag(PasteTarget.activeApp)
@@ -779,6 +783,27 @@ private struct ShortcutRow: View {
                     HotkeyManager.keepCopyShortcutOffWhilePanelClosed()
                 }
             }
+        }
+    }
+}
+
+/// Settings rows for in-app updates: the automatic-check switch and a
+/// "Check Now" button.
+private struct UpdatesSection: View {
+    /// The app's updater.
+    @ObservedObject var updates: UpdateController
+
+    /// Renders the updates section.
+    var body: some View {
+        Section {
+            Toggle("Check for updates automatically", isOn: Binding(
+                get: { updates.automaticallyChecksForUpdates },
+                set: { updates.automaticallyChecksForUpdates = $0 }))
+            Button("Check for Updates Now") { updates.checkForUpdates() }
+                .disabled(!updates.canCheckForUpdates)
+            Text("Copia only downloads the list of new versions. Nothing you copy is ever sent.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 }

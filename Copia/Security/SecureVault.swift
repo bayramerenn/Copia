@@ -266,6 +266,8 @@ nonisolated final class SecureVault: Sendable {
     /// - Parameter raw: The raw private key bytes.
     /// - Returns: `true` if the key was stored.
     private func storeSoftwareKey(_ raw: Data) -> Bool {
+        // The test host shares the real app's keychain items; never replace the key in tests.
+        if AppDelegate.isRunningUnitTests { return false }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,
@@ -280,6 +282,8 @@ nonisolated final class SecureVault: Sendable {
     /// Reads the software fallback private key from the login keychain.
     /// - Returns: The raw private key bytes, or `nil` if not found.
     private func readSoftwareKey() -> Data? {
+        // The test host shares the real app's keychain items; never read the key in tests.
+        if AppDelegate.isRunningUnitTests { return nil }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,

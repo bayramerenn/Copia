@@ -19,6 +19,9 @@ final class AppEnvironment {
     /// The backup service used by the Backup settings pane; `nil` until launch finishes.
     var backupService: BackupService?
 
+    /// The in-app updater used by Settings and the status menu; `nil` until launch finishes.
+    var updateController: UpdateController?
+
     /// Private initializer to enforce singleton use.
     private init() {}
 

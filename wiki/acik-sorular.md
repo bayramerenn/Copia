@@ -9,11 +9,7 @@ guncelleme: 2026-12-20
 
 | Konu | Neden önemli | Ne gerekiyor |
 | --- | --- | --- |
-| Dağıtım kanalı | Sandbox kapalı ([[sandbox-kapali]]). Mac App Store pratikte mümkün değil. Şu an tek yol kaynaktan derlemek. | GitHub Releases, Homebrew cask, kendi site gibi seçeneklerden birini seçmek. |
-| İmzalama ve notarization | İmzasız/notarize edilmemiş uygulamayı Gatekeeper engelliyor. Erişilebilirlik izni de imzaya bağlı, imza değişince izin sıfırlanabiliyor. Hardened Runtime ayarı projede görünmüyor. | Developer ID ile imzalama ve notarization akışını kurmak ya da şimdilik ertelemek. |
-| Sürümleme | `MARKETING_VERSION` hâlâ 1.0, hiç git etiketi yok. | Sürüm numaralama kuralı ve ilk etiketli sürüm. |
-| Otomatik güncelleme | Uygulamada güncelleme mekanizması yok. Ağ yok kararıyla ([[yalnizca-yerel-veri]]) çatışabilir. | Güncellemeyi elle mi bırakacağız, Sparkle gibi bir şey mi eklenecek? Eklenirse "No network" vaadi nasıl yazılacak? |
-| Test hedefi | Projede test hedefi yok. Şifreleme ([[touch-id-kilit]]) ve migration'lar hata kaldırmaz. | Test hedefi eklenip eklenmeyeceği, eklenirse önce neyin test edileceği. |
+| İmza değişince izinler ve kasa | Developer ID imzasına geçince macOS Erişilebilirlik iznini sıfırlayabilir; anahtar zincirindeki yedek parolası ve Secure Enclave anahtarı imzaya/takıma bağlı. Takım aynı (Q3AY3CJ5UB) olduğu için kasanın açılması beklenir ama denenmedi ([[dagitim]]). | İlk imzalı sürümü kurmadan önce yedek almak; kurunca kilitli bir kartı açıp yapıştırmayı denemek, gerekirse Erişilebilirlik iznini yeniden vermek. |
 | Kilitli kart başlıkları | Başlıklar kilitli kartlarda da düz metin ve aranabilir ([[pano-ogeleri-korunur]]). Kullanıcı başlığa hassas bilgi yazarsa korunmaz. | Bilinçli bir tercih olduğunu teyit etmek, gerekirse arayüzde uyarı göstermek. |
 | `paste.sqlite` dosya adı | Ad değişikliğinden sonra ([[acik-kaynak-copia]]) veritabanı adı eski kaldı. | Bırakılacak mı, yoksa taşıma (migration) ile `copia.sqlite` mı olacak? |
 

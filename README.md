@@ -16,7 +16,8 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 - **Privacy-aware** — content that password managers mark as concealed, transient, or auto-generated is never stored, and you can ignore specific apps entirely. The panel is excluded from screen capture where macOS allows it, and card contents are hidden automatically while the screen is being shared or a remote desktop session (such as AnyDesk) is active.
 - **Retention control** — history is kept forever by default; you can limit it to a day, a week, a month, or a year. Pinned items and items on a board are never pruned. Clear History asks first and keeps them too.
 - **Encrypted iCloud backup** — optionally back up boards and items (locked ones included) up to every 6 hours to iCloud Drive › Copia Backups, encrypted with a backup password you choose, and restore them on another Mac.
-- **Local-only** — everything stays on your Mac in a local SQLite database. No network, no accounts, no telemetry. The only exception is the optional backup file, which Copia writes to your iCloud Drive folder and macOS syncs.
+- **Local-only** — everything stays on your Mac in a local SQLite database. No accounts, no telemetry, and nothing you copy ever leaves your Mac. The only network access is the update check, which downloads the list of new versions (you choose whether it runs automatically, and can turn it off in Settings). The optional backup file is written to your iCloud Drive folder and synced by macOS.
+- **Updates** — Copia can update itself; updates are signed and verified before they are installed.
 
 ## Requirements
 
@@ -26,13 +27,16 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 ## Building
 
 1. Open `Copia.xcodeproj` in Xcode.
-2. Wait for Swift Package Manager to resolve dependencies ([GRDB.swift](https://github.com/groue/GRDB.swift), [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), [Defaults](https://github.com/sindresorhus/Defaults)).
+2. Wait for Swift Package Manager to resolve dependencies ([GRDB.swift](https://github.com/groue/GRDB.swift), [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), [Defaults](https://github.com/sindresorhus/Defaults), [Sparkle](https://github.com/sparkle-project/Sparkle)).
 3. Run (⌘R). The app appears as a clipboard icon in the menu bar.
 
 Or from the command line:
 
 ```sh
 xcodebuild -project Copia.xcodeproj -scheme Copia -configuration Debug build
+
+# Run the unit tests
+xcodebuild -project Copia.xcodeproj -scheme Copia -destination 'platform=macOS' test
 ```
 
 ## Usage

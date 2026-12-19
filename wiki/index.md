@@ -30,6 +30,7 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 - [[yedekleme]]: Parolayla şifrelenmiş iCloud yedeği, ne zaman alındığı, geri yükleme.
 - [[gizlilik]]: Yalnızca yerel çalışma, asla saklanmaması ve loglanmaması gerekenler, bozulmaması gereken kurallar.
 - [[uzak-masaustu]]: AnyDesk gibi uzak masaüstü oturumlarında Copia içeriğini karşı taraftan gizleme; bilinenler ve önlemler.
+- [[dagitim]]: Yayın yolu, sahibin bir kerelik kurulum işleri, ileride ücretli olursa izlenecek yol.
 - [[skiller-ve-ajanlar]]: Tekrar eden işler için skill'ler ve ajanlar; hangisi ne zaman.
 
 ## Kararlar
@@ -55,6 +56,7 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 | [[sifreli-icloud-yedek]] | 2026-12-17 | Pano ve kartlar yedek parolasıyla şifrelenip iCloud Drive'a yedekleniyor; en fazla 6 saatte bir; son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. |
 | [[kendi-ayarlar-penceresi]] | 2026-12-17 | Ayarlar penceresini SwiftUI sahnesi değil Copia açıyor; o anki masaüstü alanında ve önde açılıyor. |
 | [[uygulama-ikonu]] | 2026-12-20 | İkon: koyu zeminde metal kartlardan bir "C"; mor ve pastel geçişler bilerek elendi. |
+| [[dagitim-ve-guncelleme]] | 2026-12-20 | Developer ID + notarization; sürümler ayrı public release reposunda; Sparkle ile uygulama içi güncelleme; yerel yayın script'i. |
 
 ## Ham kaynaklar
 
