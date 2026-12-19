@@ -165,6 +165,13 @@ final class PanelController {
     /// The frontmost app just before the panel opened; focus is handed back to it.
     private var previousApp: NSRunningApplication?
 
+    /// Observers of the panel being moved and of the end of a live resize.
+    private var frameObservers: [NSObjectProtocol] = []
+    /// True while Copia itself places the panel, so that move is not taken as the user's.
+    private var isPlacingPanel = false
+    /// Saves the user's position shortly after the last move event of a drag.
+    private var pendingFrameSave: DispatchWorkItem?
+
     /// Event monitor that closes the panel when the user clicks outside it (in another app).
     private var outsideClickMonitor: Any?
 
@@ -181,7 +188,7 @@ final class PanelController {
         DragSession.startTracking()
 
         panel = ClipboardPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 900, height: 260),
+            contentRect: NSRect(x: 0, y: 0, width: 900, height: Self.defaultHeight),
             styleMask: [.nonactivatingPanel, .fullSizeContentView, .borderless, .resizable],
             backing: .buffered,
             defer: false
@@ -199,9 +206,15 @@ final class PanelController {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.minSize = NSSize(width: 420, height: 340)
-        // The position and size are remembered persistently.
-        panel.setFrameAutosaveName("PastePanel")
+        panel.minSize = Self.minimumSize
+        // The user's position and size are remembered in `Defaults[.panelFrame]`.
+        for name in [NSWindow.didMoveNotification, NSWindow.didEndLiveResizeNotification] {
+            frameObservers.append(NotificationCenter.default.addObserver(
+                forName: name, object: panel, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleFrameSave() }
+            })
+        }
 
         let hosting = NSHostingView(rootView: PanelView(model: viewModel))
         hosting.wantsLayer = true
@@ -325,17 +338,115 @@ final class PanelController {
         panel.orderOut(nil)
     }
 
-    /// Positions the panel full-width along the bottom of the screen containing
-    /// the cursor (Paste.app-style bottom drawer). Height stays at the user's setting.
-    private func positionOnActiveScreen() {
-        let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouse) }
-            ?? NSScreen.main
-        guard let frame = screen?.visibleFrame else { return }
+    /// The smallest size the user can shrink the panel to.
+    static let minimumSize = NSSize(width: 380, height: 260)
 
-        let height = max(panel.frame.height, panel.minSize.height)
-        panel.setFrame(NSRect(x: frame.minX, y: frame.minY,
-                              width: frame.width, height: height),
+    /// The panel's height until the user resizes it (full width along the bottom).
+    static let defaultHeight: CGFloat = 328
+
+    /// Places the panel before it is shown: where the user last left it (kept
+    /// within its screen, see `movableArea(of:)`), or, until the user has moved or
+    /// resized it, full width along the bottom edge of the screen with the cursor,
+    /// `defaultHeight` tall (Paste.app-style bottom drawer).
+    private func positionOnActiveScreen() {
+        isPlacingPanel = true
+        defer { isPlacingPanel = false }
+        if let saved = Defaults[.panelFrame].map(NSRectFromString), saved.width > 0, saved.height > 0 {
+            // The screen the panel was left on, or the active one if that display is gone.
+            let screen = Self.screen(containing: saved) ?? activeScreen()
+            guard let screen else { return }
+            panel.setFrame(Self.clamp(saved, to: Self.movableArea(of: screen)), display: true)
+            return
+        }
+        guard let screen = activeScreen() else { return }
+        let area = Self.movableArea(of: screen)
+        let height = min(Self.defaultHeight, area.height)
+        panel.setFrame(NSRect(x: area.minX, y: area.minY,
+                              width: area.width, height: height),
                        display: true)
+    }
+
+    /// Waits until the user's drag or resize has settled (move events arrive
+    /// throughout a drag), then keeps the panel on screen and saves where it is.
+    /// Moves made by Copia itself, and moves while the panel is hidden, are ignored.
+    private func scheduleFrameSave() {
+        guard !isPlacingPanel, panel.isVisible else { return }
+        pendingFrameSave?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.userChangedFrame() }
+        }
+        pendingFrameSave = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+    }
+
+    /// Keeps the panel on screen after the user moved or resized it, and remembers
+    /// the result for the next time it opens. Waits while the mouse button is still
+    /// down, since the drag is not over yet.
+    private func userChangedFrame() {
+        guard panel.isVisible else { return }
+        if NSEvent.pressedMouseButtons & 1 != 0 { return scheduleFrameSave() }
+        guard let screen = Self.screen(containing: panel.frame) ?? activeScreen() else { return }
+        let fitted = Self.clamp(panel.frame, to: Self.movableArea(of: screen))
+        if fitted != panel.frame {
+            isPlacingPanel = true
+            panel.setFrame(fitted, display: true, animate: true)
+            isPlacingPanel = false
+        }
+        Defaults[.panelFrame] = NSStringFromRect(fitted)
+    }
+
+    /// The screen under the mouse cursor, or the main screen.
+    /// - Returns: The screen to open the panel on by default.
+    private func activeScreen() -> NSScreen? {
+        let mouse = NSEvent.mouseLocation
+        return NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+    }
+
+    /// The area the user may move the panel within: the whole screen up to the
+    /// bottom and side edges (the panel may cover the Dock), and up to the menu bar
+    /// at the top.
+    /// - Parameter screen: The screen the panel is on.
+    /// - Returns: The allowed area in screen coordinates.
+    static func movableArea(of screen: NSScreen) -> NSRect {
+        let full = screen.frame
+        return NSRect(x: full.minX, y: full.minY,
+                      width: full.width, height: screen.visibleFrame.maxY - full.minY)
+    }
+
+    /// The screen showing the largest part of a frame.
+    /// - Parameter frame: A window frame in screen coordinates.
+    /// - Returns: The screen with the largest overlap, or `nil` if the frame is on no screen.
+    private static func screen(containing frame: NSRect) -> NSScreen? {
+        var best: NSScreen?
+        var bestArea: CGFloat = 0
+        for screen in NSScreen.screens {
+            let overlap = screen.frame.intersection(frame)
+            guard !overlap.isNull else { continue }
+            let area: CGFloat = overlap.width * overlap.height
+            if area > bestArea {
+                best = screen
+                bestArea = area
+            }
+        }
+        return best
+    }
+
+    /// Shrinks a frame to fit an area if needed and moves it fully inside it.
+    /// - Parameters:
+    ///   - frame: The frame to fit.
+    ///   - visible: The area it must stay in (a screen's visible frame).
+    /// - Returns: The fitted frame.
+    static func clamp(_ frame: NSRect, to visible: NSRect) -> NSRect {
+        let width = min(max(frame.width, minimumSize.width), visible.width)
+        let height = min(max(frame.height, minimumSize.height), visible.height)
+        let x = min(max(frame.minX, visible.minX), visible.maxX - width)
+        let y = min(max(frame.minY, visible.minY), visible.maxY - height)
+        return NSRect(x: x, y: y, width: width, height: height)
+    }
+
+    /// Forgets the user's panel position, so it opens along the bottom of the
+    /// screen again.
+    static func resetPosition() {
+        Defaults[.panelFrame] = nil
     }
 }

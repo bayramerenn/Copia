@@ -163,3 +163,9 @@ The owner asked that nothing in the project stay Turkish and that file names be 
 
 ## [2026-12-20] work | Editing locked items
 The owner noticed that locked cards had no Edit. Locked text, rich text and link cards can now be edited: Touch ID reveals them, the editor works on the in-memory copy, and Save seals the new content at once and renews the escrow copy. A privacy audit found no blocker; its findings were fixed: copies out of the editor are marked concealed, the editor window is hidden from screen sharing and is closed directly when the session locks or sharing starts, Writing Tools are off, and an item locked, unlocked or deleted meanwhile closes the editor without leaving a sealed file behind. `lock` no longer leaves a sealed file when the escrow copy fails. See [[locked-items]].
+
+## [2026-12-20] fix | The panel remembers its place and stays on screen
+The panel was put back at the bottom, full width, every time it opened, could be dragged off screen, and could not be made small. It now saves the user's frame after a move or resize (watching the window's move events; Copia's own placement is ignored), pulls it back inside the screen down to the bottom and side edges, and has a smaller minimum (380×260). The default is the owner's chosen frame: full width at the bottom edge, 328 pt tall; Settings has "Reset Panel Position". The first attempt saved the position at the start of a drag and the second stopped above the Dock; both were fixed after the owner tried them. See [[panel-and-pasting]].
+
+## [2026-12-20] test | Locked-item editing tried by the owner
+The owner tried editing a locked card with Touch ID on the installed build and confirmed it works. See [[locked-items]].

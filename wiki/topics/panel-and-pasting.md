@@ -20,7 +20,7 @@ The panel is a full-width window that opens at the bottom of the screen, with ca
 
 The panel is built with the `.nonactivatingPanel` style: it can be the key window (receives the keyboard) but does not bring the Copia app to the front. When opening, the frontmost app is stored as `previousApp`. When pasting, the panel is hidden and focus is given back with `previousApp.activate()`. Rationale: [[non-activating-panel]].
 
-- The panel appears on all desktops and above full-screen apps; its size is remembered, and each time it opens it sits at the bottom of the screen the cursor is on.
+- The panel appears on all desktops and above full-screen apps. Until the user moves or resizes it, it opens full width along the bottom edge of the screen with the cursor, 328 pt tall (the owner's chosen size, 2026-12-20). Once moved or resized, it opens where the user left it; after a drag or resize it is pulled back inside the screen (down to the bottom and side edges, so it may cover the Dock, and up to the menu bar). Settings › General › Reset Panel Position returns to the default. The minimum size is 380×260.
 - Clicking outside the panel (on another app) closes it. It does not close while the editor is open or while Touch ID is being asked.
 - If "Touch ID to open" is on, the target app is saved **before** Touch ID is asked, because the prompt can change the frontmost app.
 

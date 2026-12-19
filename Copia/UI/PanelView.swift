@@ -35,7 +35,8 @@ struct PanelView: View {
                 }
                 .animation(.easeOut(duration: 0.2), value: model.errorMessage)
         }
-        .frame(minWidth: 420, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
+        .frame(minWidth: PanelController.minimumSize.width, maxWidth: .infinity,
+               minHeight: PanelController.minimumSize.height, maxHeight: .infinity)
         .background(.ultraThinMaterial)
         .onChange(of: model.editingItem?.id) { _, newId in
             if newId != nil {
@@ -502,6 +503,7 @@ struct PanelView: View {
         /// Begins dragging the host window on mouse-down.
         /// - Parameter event: The originating mouse-down event.
         override func mouseDown(with event: NSEvent) {
+            // PanelController watches the move, keeps the panel on screen and saves it.
             window?.performDrag(with: event)
         }
     }

@@ -102,6 +102,8 @@ struct GeneralSettingsView: View {
                         LoginItemManager.setEnabled(newValue)
                     }
                 Toggle("Show in Menu Bar", isOn: $showInMenuBar)
+                Button("Reset Panel Position") { PanelController.resetPosition() }
+                    .help("Open the panel full width along the bottom of the screen again.")
             }
 
             if let updates = AppEnvironment.shared.updateController, updates.isAvailable {

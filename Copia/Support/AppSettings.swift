@@ -91,6 +91,13 @@ extension Defaults.Keys {
     /// Whether the pasteboard is cleared shortly after a locked item is pasted or copied.
     static let clearLockedPaste = Key<Bool>("clearLockedPaste", default: true)
 
+    // MARK: Panel
+
+    /// Where the user last left the panel (moved or resized), as `NSStringFromRect`
+    /// in screen coordinates; `nil` until the user moves or resizes it, in which
+    /// case the panel opens full width along the bottom of the active screen.
+    static let panelFrame = Key<String?>("panelFrame", default: nil)
+
     // MARK: Backup
 
     /// When the last successful backup to iCloud Drive finished; `nil` if none has been made.

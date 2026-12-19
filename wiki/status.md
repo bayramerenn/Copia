@@ -9,6 +9,7 @@ updated: 2026-12-20
 
 ## Done
 
+- The panel remembers where the user moved or resized it and stays inside the screen; the default is full width at the bottom edge, 328 pt tall; it can be made smaller (2026-12-20, the owner tried it). [[panel-and-pasting]]
 - Locked text, rich text and link cards can be edited after Touch ID; the edit is encrypted again right away (2026-12-20). [[locked-items]]
 - Automatic clipboard capture: plain text, rich text, image, file, URL. Password managers' "concealed" content and selected apps are skipped. [[clipboard-capture]], [[changecount-polling]], [[privacy]]
 - The non-focus-stealing panel opened with ⌘⇧V. The selected item is pasted into the previous app. Without Accessibility permission it is only copied. [[panel-and-pasting]], [[non-activating-panel]], [[no-paste-into-finder]]
