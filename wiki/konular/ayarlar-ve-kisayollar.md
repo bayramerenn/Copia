@@ -2,7 +2,7 @@
 amac: Kullanıcı ayarlarının nerede tutulduğunu, global kısayolların nasıl bağlandığını ve Ayarlar ekranlarının neyi yönettiğini özetler.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-20
 ---
 
 # Ayarlar ve kısayollar
@@ -20,7 +20,7 @@ Ayarlar okunduğu anda etkili olur; çoğu yerde değer işlem anında `Defaults
 Önemli varsayılanlar ve nedenleri:
 
 - Saklama süresi **sonsuz**: kullanıcı kısa bir süre seçmedikçe hiçbir şey otomatik silinmez. Sabitlenmiş öğeler ve panodaki öğeler temizlikten korunur ([[depolama-ve-arama]]).
-- Girişte açılma **açık**: açılışta `LoginItemManager` bu değeri sisteme uygular.
+- Girişte açılma: ilk açılışta bir kez sorulur (2026-12-20'den beri; önceden sormadan açıktı). Açılışta `LoginItemManager` değeri sisteme uygular.
 - Gizlilik anahtarları `nonisolated` tanımlıdır, çünkü ana iş parçacığı dışından `PasteboardReader` okur. Yeni bir anahtarı okuyucuda kullanacaksanız aynısını yapın.
 
 ## Global kısayollar
@@ -34,6 +34,11 @@ Panel içindeki gezinme, ⌘P, ⌘E, ⌘L gibi tuşlar global değildir; panelin
 ## Girişte açılma
 
 `Copia/Support/LoginItemManager.swift`, `SMAppService.mainApp` ile uygulamayı giriş öğesi yapar veya kaldırır. Hata olursa yalnızca log yazar. Xcode'dan çalıştırırken uyarı vermesi normaldir.
+
+İlk açılışta "Open Copia at login?" sorusu bir kez gösterilir (`askOnFirstLaunchIfNeeded`). Sahibin kararı: girişe sormadan eklemek bazı kullanıcıları rahatsız eder, ama pano yöneticisi çalışmıyorsa kopyalar kaybolur; ikisinin ortası olarak sormak seçildi. Ayar daha önce Ayarlar'dan değiştirildiyse ya da giriş öğesi zaten kayıtlıysa (eski kurulumlar) soru sorulmaz.
+
+- Tuzak: Defaults kütüphanesi varsayılan değerleri kaydettiği için `UserDefaults.object(forKey:)` hiç `nil` dönmez; "kullanıcı değiştirdi mi" sorusu için yalnızca uygulamanın kalıcı alanına bakılır.
+- Tuzak: Test için ayrı bir paket kimliğiyle açılan Copia kopyası da kendini giriş öğesi olarak kaydedebilir; testten sonra `openAtLogin` kapalıyken bir kez açılıp kaydı kaldırılmalı.
 
 ## Menü çubuğu simgesi
 

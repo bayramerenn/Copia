@@ -26,6 +26,7 @@ guncelleme: 2026-12-18
 - Silmeler güvenli hale geldi: paneldeki "Clear History" onay soruyor ve sabitlenmiş/board kartlarını koruyor, Ayarlar'daki "Keep pinned…" board kartlarını da koruyor, düz ⌫ artık kart silmiyor (yalnızca ⌘⌫) (2026-12-18). [[panel-ve-yapistirma]], [[panolar]]
 - Kartı board'a sürükleme düzeltildi: eski bir sürüklemeden kalan kart yanlış board'a atanamıyor, aynı kart tekrar tekrar sürüklenebiliyor, sürüklerken imlecin altında küçük bir kart görünüyor ve çipleri kapatmıyor, geniş resimli bir kart artık yanındaki kartların tıklamalarını çalmıyor; board şeridi panel genişliğince açılıyor (2026-12-18, Claude ekranda denedi). [[panolar]]
 - Kasa anahtarı artık sessizce yeniden üretilmiyor: açık anahtar dosyası kaybolursa gizli anahtardan geri çıkarılıyor, gizli anahtar okunamazsa kilitleme hata veriyor ve panelde uyarı çıkıyor; açılamayan kilitli kart da uyarı veriyor (2026-12-19). [[kilitli-ogeler]]
+- Copia ilk açılışta "girişte başlasın mı" diye bir kez soruyor; eski kurulumlarda soru çıkmıyor (2026-12-20). [[ayarlar-ve-kisayollar]]
 - Erişilebilirlik izni yoksa izin penceresi her yapıştırmada değil, açılış başına bir kez çıkıyor (2026-12-20). [[panel-ve-yapistirma]]
 - Açılmamış kilitli kart artık yapıştırma ve kopyalama katmanında da durduruluyor; ⌘V gönderilmiyor (2026-12-20). [[kilitli-ogeler]]
 - Kilitli kartın şifreli dosyası eksikse artık uyarı çıkıyor, metni yine gösteriliyor (2026-12-19, sahibin Touch ID'siyle denendi). [[kilitli-ogeler]]
@@ -42,7 +43,7 @@ guncelleme: 2026-12-18
 
 - **Ertelenen yedek testleri (sahip "sonra yaparız" dedi, 2026-12-17):** (1) yeni bir Mac'te ya da ikinci bir kullanıcı hesabında geri yükleme; yedek parolası ve escrow anahtarının oraya kendiliğinden kurulduğunu görmek, (2) iCloud'un yalnızca bulutta tuttuğu bir yedek dosyasından geri yükleme. [[yedekleme]], [[acik-sorular]]
 
-- [[acik-sorular]] → "Koddaki riskler": özellikle girişte başlatmanın ilk açılışta sormadan açılması. Hangilerinin düzeltileceğine sen karar ver.
+- [[acik-sorular]] → "Koddaki riskler": özellikle açılış hatasının yalnızca loglanması. Hangilerinin düzeltileceğine sen karar ver.
 - README'yi güncellemek. Kısayol tablosunda ⌘L (kilitle) ve ⌘R (başlık) yok. "Old items are pruned automatically" cümlesi yeni varsayılanla ([[sonsuz-gecmis]]) ve pano korumasıyla ([[pano-ogeleri-korunur]]) uyuşmuyor.
 - CONTRIBUTING'deki proje düzeni listesini güncellemek. 829be9c ile gelen `Copia/Security` klasörü orada yok.
 - Uygulama ikon setinde ad sonu " 1" olan kopya PNG dosyaları duruyor (`Copia/Assets.xcassets/AppIcon.appiconset/`). Temizlik gerekebilir.

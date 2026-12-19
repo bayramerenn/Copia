@@ -68,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             observeMenuBarPreference()
             // Sync with settings at launch: login item + prune old items.
+            LoginItemManager.askOnFirstLaunchIfNeeded()
             LoginItemManager.setEnabled(Defaults[.openAtLogin])
             pruneHistory()
             startAutoBackup()

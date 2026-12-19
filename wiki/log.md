@@ -110,3 +110,6 @@ Gemini incelemesinden: `Paster.paste`, açılmamış kilitli kartta panoya bir �
 
 ## [2026-12-20] duzeltme | Erişilebilirlik izni penceresi açılış başına bir kez
 İzin verilmemişken her yapıştırmada sistem izin penceresi yeniden açılıyordu. Artık açılış başına bir kez soruluyor; sonraki yapıştırmalar yalnızca panoya kopyalıyor, izin Ayarlar'dan verilebiliyor. Denemek sahibin iznini geri almayı gerektirdiği için ekranda denenmedi. Bkz. [[panel-ve-yapistirma]].
+
+## [2026-12-20] karar | Girişte başlatma ilk açılışta soruluyor
+Copia ilk açılışta kendini sormadan giriş öğesi yapıyordu. Sahip "ilk açılışta sorsun" seçeneğini seçti. Test sırasında iki hata yakalandı: Defaults'un kayıtlı varsayılanları yüzünden ayar hep "değiştirilmiş" görünüyordu, ve ilk hatalı deneme test kopyasını giriş öğesi yaptı; ikisi düzeltildi, test kopyalarının kayıtları kaldırıldı (macOS listesinde kapalı kayıt olarak kalabilirler). Temiz bir test kimliğinde soru çıktı; sahibin kurulumunda çıkmadı. Bkz. [[ayarlar-ve-kisayollar]].

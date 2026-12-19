@@ -60,6 +60,10 @@ extension Defaults.Keys {
     /// Whether the app launches automatically at login.
     static let openAtLogin = Key<Bool>("openAtLogin", default: true)
 
+    /// Whether the user has been asked (or has otherwise decided) whether Copia
+    /// launches at login; until then the first launch asks once.
+    static let didAskOpenAtLogin = Key<Bool>("didAskOpenAtLogin", default: false)
+
     /// Whether the menu bar status icon is shown.
     static let showInMenuBar = Key<Bool>("showInMenuBar", default: true)
 
