@@ -2,7 +2,7 @@
 amac: Copia'nın gizlilik ilkelerini ve hiçbir değişikliğin bozmaması gereken kuralları listeler.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-19
 ---
 
 # Gizlilik
@@ -47,3 +47,5 @@ Mevcut loglar (`NSLog("Copia: ...")`) yalnızca işlem adını ve hata nesnesini
 - Yakalama 0,4 sn'de bir yoklamayla yapılır; gizli işaret koymayan bir uygulamadan kopyalanan parola, yok sayılan listede değilse kaydedilir.
 
 **İlgili sayfalar:** [[kilitli-ogeler]], [[pano-yakalama]], [[depolama-ve-arama]], [[ayarlar-ve-kisayollar]], [[urun]], [[yalnizca-yerel-veri]], [[touch-id-kilit]]
+
+Uzak masaüstü ve ekran paylaşımında içeriğin görünmesi ayrı bir sayfada: [[uzak-masaustu]].

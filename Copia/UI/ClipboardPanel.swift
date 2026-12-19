@@ -190,6 +190,9 @@ final class PanelController {
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
+        // Asks macOS to leave the panel out of screenshots and screen sharing. Not a
+        // guarantee: some capture paths (CGDisplayStream) still see it.
+        panel.sharingType = .none
         // The window cannot be moved by its background, so it does not conflict with card dragging.
         panel.isMovableByWindowBackground = false
         panel.backgroundColor = .clear

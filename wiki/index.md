@@ -29,6 +29,7 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 - [[kilitli-ogeler]]: Secure Enclave ile şifreleme, Touch ID, oturum süresi, mühürlü dosyalar, uygulama kilidi.
 - [[yedekleme]]: Parolayla şifrelenmiş iCloud yedeği, ne zaman alındığı, geri yükleme.
 - [[gizlilik]]: Yalnızca yerel çalışma, asla saklanmaması ve loglanmaması gerekenler, bozulmaması gereken kurallar.
+- [[uzak-masaustu]]: AnyDesk gibi uzak masaüstü oturumlarında Copia içeriğini karşı taraftan gizleme; bilinenler ve önlemler.
 - [[skiller-ve-ajanlar]]: Tekrar eden işler için skill'ler ve ajanlar; hangisi ne zaman.
 
 ## Kararlar

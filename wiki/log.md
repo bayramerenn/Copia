@@ -89,3 +89,6 @@ Kilitleme başarısız olunca kart kilitsiz kalıyor ama yalnızca sistem günl�
 
 ## [2026-12-19] is | Kaydırdıkça yükleme ve kart sayacı
 Panel en fazla 50 kart gösteriyordu (Gemini incelemesinde çıktı); sahibin 116 kartının yarısından fazlasına kaydırarak ulaşılamıyordu. Sahibin seçimiyle liste 50'lik sayfalarla, sona yaklaşınca yükleniyor; sahibin isteğiyle üst şeride görünümün toplamını gösteren bir sayaç eklendi. Claude ekranda listenin sonuna kadar kaydırıp en eski kartları ve arama sayacını gördü; pano sayacını sahip doğruladı. Bkz. [[panel-ve-yapistirma]].
+
+## [2026-12-19] arastirma | Uzak masaüstünde Copia gizliliği
+Sahip, AnyDesk ile bağlanan kişinin Copia panelini görebildiğini söyledi. Üç yönlü araştırma yapıldı: pencereyi yakalamadan gizleme, diğer şifre ve pano yöneticileri, oturumu fark etme. Panele `sharingType = .none` verildi; sahip canlı AnyDesk oturumunda panelin artık görünmediğini doğruladı. Aynı oturumda AnyDesk'in `--backend` süreci ve SkyLight'ın ekran izleyici işareti bağlantıyı güvenilir şekilde gösterdi. Bkz. [[uzak-masaustu]], [[gizlilik]].
