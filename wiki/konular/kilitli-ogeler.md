@@ -2,7 +2,7 @@
 amac: Kilitli öğelerin nasıl şifrelendiğini, Touch ID oturumunun nasıl işlediğini ve uygulama kilidini açıklar.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-19
+guncelleme: 2026-12-20
 ---
 
 # Kilitli öğeler
@@ -43,6 +43,7 @@ Hassas bir öğe ⌘L ile ya da güvenli bir panoya bırakılarak kilitlenir. Ki
 
 ## Yapıştırma
 
+- `Paster.paste` ve `Paster.copy`, açılmamış kilitli kartta hiçbir şey yapmaz; panel zaten göndermiyor ama yeni bir kısayol bu katmanı atlarsa eski panoyu ⌘V ile yapıştırmasın diye (2026-12-20).
 - Çözülmüş içerik panoya yazılırken `ConcealedType` işareti eklenir; böylece diğer pano yöneticileri (ve Copia'nın kendisi) onu kaydetmez.
 - "Clear the clipboard 60 seconds after pasting" açıksa (varsayılan), 60 sn sonra pano hâlâ aynıysa temizlenir.
 

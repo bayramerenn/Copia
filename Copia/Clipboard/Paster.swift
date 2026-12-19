@@ -29,12 +29,15 @@ final class Paster {
     /// Writes the item to the pasteboard, brings `targetApp` to the front, and sends Cmd+V.
     ///
     /// Prompts for Accessibility permission and stops at copy-only if it is not granted.
+    /// Does nothing for a locked item without its decrypted content: nothing would
+    /// be written, and Cmd+V would paste whatever the pasteboard already holds.
     /// - Parameters:
     ///   - item: The clip to paste.
     ///   - targetApp: The application that should receive the paste.
     ///   - revealed: The decrypted content when `item` is locked; `nil` otherwise.
     func paste(_ item: ClipItem, into targetApp: NSRunningApplication?,
                revealed: RevealedClip? = nil) {
+        guard Self.canWrite(item, revealed: revealed) else { return }
         writeToPasteboard(item, revealed: revealed)
         try? repository.touch(id: item.id)
 
@@ -63,6 +66,16 @@ final class Paster {
         }
     }
 
+    /// Whether the item's content is available to write: always for unlocked items,
+    /// and for locked ones only with their decrypted content.
+    /// - Parameters:
+    ///   - item: The clip about to be written.
+    ///   - revealed: The decrypted content when `item` is locked; `nil` otherwise.
+    /// - Returns: `false` for a locked item that has not been revealed.
+    private static func canWrite(_ item: ClipItem, revealed: RevealedClip?) -> Bool {
+        !item.isLocked || revealed != nil
+    }
+
     /// Plays a subtle sound on a successful paste when sound effects are enabled.
     private func playPasteSound() {
         guard Defaults[.soundEffects] else { return }
@@ -70,10 +83,12 @@ final class Paster {
     }
 
     /// Copies the item to the pasteboard without pasting it and records its usage.
+    /// Does nothing for a locked item without its decrypted content.
     /// - Parameters:
     ///   - item: The clip to copy to the pasteboard.
     ///   - revealed: The decrypted content when `item` is locked; `nil` otherwise.
     func copy(_ item: ClipItem, revealed: RevealedClip? = nil) {
+        guard Self.canWrite(item, revealed: revealed) else { return }
         writeToPasteboard(item, revealed: revealed)
         try? repository.touch(id: item.id)
     }

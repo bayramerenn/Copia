@@ -104,3 +104,6 @@ Gemini incelemesinden kalan iki hata düzeltildi. Kilitlerken blob dosyası okun
 
 ## [2026-12-19] test | Kilitleme hataları uçtan uca denendi, eksik dosya uyarısı eklendi
 Sahibin isteğiyle denenmemiş kısımlar sahte ana klasörde ve sahibin Touch ID'siyle denendi. Okunamayan resim dosyalı kart kilitlenmedi, uyarı çıktı, dosya yerinde kaldı. Kilitli kartın şifreli dosyası silinince Copia kartı uyarısız ve içi boş açıyordu; artık metni gösterip "tam açılamadı" uyarısı veriyor. Bu durum daha önce yanlışlıkla düzeltildi sayılıp açık sorulardan silinmişti. Bkz. [[kilitli-ogeler]].
+
+## [2026-12-20] duzeltme | Açılmamış kilitli kartta yapıştırma durduruluyor
+Gemini incelemesinden: `Paster.paste`, açılmamış kilitli kartta panoya bir şey yazmadan yine ⌘V gönderiyordu; yalnızca panel katmanı koruyordu. Yapıştırma ve kopyalama artık en başta bu durumu reddediyor. Hata panelde oluşmadığı için gösterilemedi; sahip normal ve kilitli kart yapıştırmanın bozulmadığını doğruladı. Bkz. [[kilitli-ogeler]].

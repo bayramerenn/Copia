@@ -1,7 +1,7 @@
 ---
 amac: Karar bekleyen konuları, araştırılacakları ve proje sahibinin yapması gereken işleri tek yerde toplar.
 tur: sorular
-guncelleme: 2026-12-19
+guncelleme: 2026-12-20
 ---
 # Açık sorular
 
@@ -23,7 +23,6 @@ Wiki kurulurken kodu okuyan ajanların gördüğü, henüz düzeltilmemiş nokta
 
 | Konu | Neden önemli | Nerede |
 | --- | --- | --- |
-| Kilitli ama çözülmemiş öğede yapıştırma yine ⌘V gönderiyor | Panoda o an ne varsa o yapışır; şu an yalnızca üst katman koruyor. | `Copia/Clipboard/Paster.swift` |
 | ⌘C kısayolu panel kapalıyken de kayıtlı kalabilir | Ayarlar'da kısayolu sıfırlamak ya da yeniden kaydetmek sistem genelinde ⌘C'yi ele geçirebilir. Kütüphane davranışı doğrulanmadı. | `Copia/UI/SettingsView.swift` |
 | İzin yokken her yapıştırmada Erişilebilirlik penceresi yeniden açılıyor | Rahatsız edici. | `Copia/Clipboard/Paster.swift` |
 | Girişte başlatma ilk açılışta sormadan açılıyor | `openAtLogin` varsayılanı `true`. Bilinçli mi? | `Copia/App/AppDelegate.swift` |
