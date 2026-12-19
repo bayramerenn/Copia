@@ -25,7 +25,7 @@ Parola, sertifika ve anahtar işlerini Claude yapmaz:
 
 ## İmza değişince
 
-Developer ID imzasına geçmek uygulamanın imzasını değiştirir. macOS Erişilebilirlik iznini sıfırlayabilir, anahtar zinciri bir kez izin sorabilir. Secure Enclave anahtarı ve kasa dosyaları takım kimliğine bağlı; takım değişmediği için açılmaya devam etmesi beklenir ama denenmedi. İlk imzalı sürüm kurulmadan önce yedek alınmalı, kurulunca kilitli bir kart açılıp denenmeli ([[acik-sorular]]).
+Developer ID imzasına geçmek uygulamanın imzasını değiştirir. macOS Erişilebilirlik iznini sıfırlayabilir, anahtar zinciri bir kez izin sorabilir. Secure Enclave anahtarı ve kasa dosyaları takım kimliğine bağlı. 1.0.0'a geçişte sahibin Mac'inde kilitli kart Touch ID ile açıldı, yapıştırma çalıştı (2026-12-20). İmza ya da takım bir daha değişecekse yine önce yedek alınmalı.
 
 ## Testler
 

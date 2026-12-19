@@ -5,7 +5,7 @@ guncelleme: 2026-12-20
 ---
 # Nerede kaldık?
 
-**Şu anki aşama:** Copia çalışan, özellikleri büyük ölçüde tamamlanmış bir menü çubuğu pano yöneticisi. Temel akış (yakalama → depolama → arama → panel → yapıştırma) Temmuz 2026'da hazırdı. 16 Aralık 2026'da arama/blob hataları düzeltildi, geçmiş varsayılan olarak kalıcı yapıldı, Touch ID ile kilitli öğeler ve kart başlıkları eklendi. Sürüm numarası hâlâ 1.0. Etiketlenmiş bir sürüm henüz yok; imzalı dağıtım ve uygulama içi güncelleme hazır, sahibin bir kerelik kurulumunu bekliyor. 39 birim testi var. Ürün geliştirmede ileri, yayınlama tarafında başlangıçta.
+**Şu anki aşama:** Copia çalışan, özellikleri büyük ölçüde tamamlanmış bir menü çubuğu pano yöneticisi. Temel akış (yakalama → depolama → arama → panel → yapıştırma) Temmuz 2026'da hazırdı. 16 Aralık 2026'da arama/blob hataları düzeltildi, geçmiş varsayılan olarak kalıcı yapıldı, Touch ID ile kilitli öğeler ve kart başlıkları eklendi. Sürüm numarası hâlâ 1.0. İlk sürüm 1.0.0 20 Aralık 2026'da imzalı ve notarize edilmiş olarak yayımlandı; uygulama içi güncelleme çalışıyor. 39 birim testi var. Ürün geliştirmede ileri, yayınlama tarafında başlangıçta.
 
 ## Bitenler
 
@@ -40,6 +40,7 @@ guncelleme: 2026-12-20
 - Panelde fare tekerleğiyle kartlar yana kayıyor; Logitech'in yumuşak kaydırmasında da çalışıyor (2026-12-19, sahip denedi). [[panel-ve-yapistirma]]
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - README ve CONTRIBUTING güncellendi: eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, ekran paylaşımı gizliliği, `Security` ve `Backup` klasörleri, katkı kuralları (2026-12-20).
+- **1.0.0 yayımlandı** (2026-12-20): Developer ID imzalı, notarize edilmiş; `Copia-releases` reposunda indirilebiliyor, appcast canlı. Sahibin Mac'ine kuruldu; yapıştırma, Touch ID ile kilitli kart ve "Check for Updates…" çalıştı (sahip denedi). [[dagitim]]
 - Birim testleri eklendi: migration, kayıt deposu, arama, yedek şifrelemesi, escrow, küçük resimler; 39 test, gerçek veriye dokunmadan (2026-12-20). [[dagitim]]
 - Dağıtım altyapısı: Developer ID imzası ve notarization için yayın script'i, Hardened Runtime, Sparkle ile uygulama içi güncelleme (anahtar girilene kadar kapalı), ayrı public release reposu kararı (2026-12-20). [[dagitim-ve-guncelleme]]
 - Uygulama ikon setindeki " 1" ile biten üç kopya PNG kaldırıldı; ikon seti artık asıl dosyaları kullanıyor (2026-12-20).
@@ -53,7 +54,6 @@ guncelleme: 2026-12-20
 - **Ertelenen yedek testleri (sahip "sonra yaparız" dedi, 2026-12-17):** (1) yeni bir Mac'te ya da ikinci bir kullanıcı hesabında geri yükleme; yedek parolası ve escrow anahtarının oraya kendiliğinden kurulduğunu görmek, (2) iCloud'un yalnızca bulutta tuttuğu bir yedek dosyasından geri yükleme. [[yedekleme]], [[acik-sorular]]
 
 - [[acik-sorular]] → "Koddaki riskler": özellikle Ayarlar'da ⌘C kısayolunun sistem genelinde kalabilmesi. Hangilerinin düzeltileceğine sen karar ver.
-- **İlk sürüm:** sahibin kurulumu bitti (notarization profili `copia-notary`, Sparkle anahtarı, bulut Developer ID sertifikası). Sırada public `Copia-releases` reposu, yedek, `scripts/release.sh 1.0.0` ve imzalı sürümü kurup denemek ([[dagitim]], [[acik-sorular]]).
 
 ## Bekleyen kullanıcı işleri
 

@@ -9,7 +9,6 @@ guncelleme: 2026-12-20
 
 | Konu | Neden önemli | Ne gerekiyor |
 | --- | --- | --- |
-| İmza değişince izinler ve kasa | Developer ID imzasına geçince macOS Erişilebilirlik iznini sıfırlayabilir; anahtar zincirindeki yedek parolası ve Secure Enclave anahtarı imzaya/takıma bağlı. Takım aynı (Q3AY3CJ5UB) olduğu için kasanın açılması beklenir ama denenmedi ([[dagitim]]). | İlk imzalı sürümü kurmadan önce yedek almak; kurunca kilitli bir kartı açıp yapıştırmayı denemek, gerekirse Erişilebilirlik iznini yeniden vermek. |
 | Kilitli kart başlıkları | Başlıklar kilitli kartlarda da düz metin ve aranabilir ([[pano-ogeleri-korunur]]). Kullanıcı başlığa hassas bilgi yazarsa korunmaz. | Bilinçli bir tercih olduğunu teyit etmek, gerekirse arayüzde uyarı göstermek. |
 | `paste.sqlite` dosya adı | Ad değişikliğinden sonra ([[acik-kaynak-copia]]) veritabanı adı eski kaldı. | Bırakılacak mı, yoksa taşıma (migration) ile `copia.sqlite` mı olacak? |
 

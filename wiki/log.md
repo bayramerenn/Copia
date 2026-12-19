@@ -148,3 +148,6 @@ Sahip ücretli Apple Developer üyeliği alacak, yeni sürümün kullanıcıya k
 
 ## [2026-12-20] is | Yayın için kurulum ve gizlilik düzeltmeleri
 Gizlilik denetimi engel bulmadı; önerileri uygulandı: script açık anahtarı olmayan sürümü reddediyor, sürüm notları appcast'in içine yazılıyor (güncelleme penceresi web sayfası yüklemiyor), Sparkle'ın sistem bilgisi gönderimi kapalı, test sırasında anahtar zinciri okunmuyor ve yazılmıyor. Sahip bireysel geliştirici; script Apple'ın bulut Developer ID sertifikasını kullanıyor. Sahip `copia-notary` notarization profilini ve Sparkle imza anahtarını kurdu, açık anahtar projeye yazıldı. Bkz. [[dagitim]].
+
+## [2026-12-20] is | İlk sürüm 1.0.0 yayımlandı
+Public `Copia-releases` reposu ve GitHub Pages açıldı; `scripts/release.sh 1.0.0` uygulamayı derledi, bulut Developer ID sertifikasıyla imzaladı, Apple notarization'ı kabul etti, zip ve appcast yayımlandı, `v1.0.0` etiketi pushlandı. Yedek alındıktan sonra imzalı sürüm sahibin Mac'ine kuruldu; sahip yapıştırmayı, kilitli kartı Touch ID ile açmayı ve "Check for Updates…" denedi, üçü de çalıştı. Spotlight'ta görünen iki eski Copia kopyası çöp kutusuna taşındı. Bkz. [[dagitim]], [[dagitim-ve-guncelleme]].
