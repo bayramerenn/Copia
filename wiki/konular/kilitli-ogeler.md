@@ -23,7 +23,7 @@ Hassas bir öğe ⌘L ile ya da güvenli bir panoya bırakılarak kilitlenir. Ki
 - **Açmak Touch ID ister:** özel anahtar Secure Enclave'de (çipteki güvenli bölge) `.userPresence` erişim koşuluyla durur; kullanıcı doğrulanmadan bu uygulama dahil kimse kullanamaz. Diskteki `vault-key` dosyası sadece bu Mac'te işe yarayan bir tutamaçtır.
 - Secure Enclave olmayan Mac'lerde özel anahtar giriş anahtarlığında durur; koruma daha zayıftır (diğer uygulamalara karşı korur, bu sürecin kendisine karşı değil).
 - Anahtar dosyaları `Application Support/Copia/` altında, 0600 izinle yazılır.
-- **Anahtar asla yenisiyle değiştirilmez.** Yeni anahtar çifti yalnızca hiç gizli anahtar yokken (ilk kilitlemede) üretilir. `vault-public` kaybolur ya da bozulursa açık anahtar `vault-key`'den Touch ID'siz geri çıkarılıp yeniden yazılır; `vault-key` var ama okunamıyorsa kilitleme hata verir. Neden: eskiden `vault-public` okunamayınca yeni çift `vault-key`'in üstüne yazılıyor, o ana kadarki kilitli kartlar sessizce açılamaz oluyordu (2026-12-19).
+- **Anahtar asla yenisiyle değiştirilmez.** Yeni anahtar çifti yalnızca hiç gizli anahtar yokken (ilk kilitlemede) üretilir. `vault-public` kaybolur ya da bozulursa açık anahtar `vault-key`'den Touch ID'siz geri çıkarılıp yeniden yazılır; `vault-key` var ama okunamıyorsa kilitleme hata verir ve panelin üstünde kırmızı bir uyarı satırı "kart kilitlenemedi, hâlâ kilitsiz" der; kilitli bir kart açılamazsa da aynı satır nedenini söyler (`PanelViewModel.showError`). Uyarı satırına pano içeriği yazılmaz. Neden: eskiden `vault-public` okunamayınca yeni çift `vault-key`'in üstüne yazılıyor, o ana kadarki kilitli kartlar sessizce açılamaz oluyordu (2026-12-19).
 
 ## Kilitlenince veriye ne olur
 

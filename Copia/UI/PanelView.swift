@@ -27,6 +27,12 @@ struct PanelView: View {
             }
             .frame(height: 48)   // Fixed; all remaining space goes to the cards.
             cards
+                .overlay(alignment: .top) {
+                    if let message = model.errorMessage {
+                        errorBanner(message)
+                    }
+                }
+                .animation(.easeOut(duration: 0.2), value: model.errorMessage)
         }
         .frame(minWidth: 420, maxWidth: .infinity, minHeight: 340, maxHeight: .infinity)
         .background(.ultraThinMaterial)
@@ -423,6 +429,30 @@ struct PanelView: View {
             // The panel's keyboard shortcuts are disabled while the dialog is open.
             model.isModalOpen = isOpen
         }
+    }
+
+    // MARK: Error banner
+
+    /// A red bar at the top of the card area for failures the user must notice,
+    /// such as an item that could not be locked. Click it to dismiss.
+    /// - Parameter message: The text to show.
+    /// - Returns: The banner view.
+    private func errorBanner(_ message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+            Text(message)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+        }
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.red.opacity(0.9), in: RoundedRectangle(cornerRadius: 10))
+        .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+        .padding(.top, 6)
+        .transition(.move(edge: .top).combined(with: .opacity))
+        .onTapGesture { model.errorMessage = nil }
     }
 
     // MARK: Window drag area

@@ -83,3 +83,6 @@ Sahip yüzlerce kart arasında ok tuşlarıyla tek tek gitmenin yavaş olduğunu
 
 ## [2026-12-19] duzeltme | Kasa anahtarı sessizce yeniden üretilmiyor
 Gemini incelemesinde de çıkan risk: `vault-public` okunamazsa Copia yeni anahtar çiftini `vault-key`'in üstüne yazıyor, eski kilitli kartlar sessizce açılamaz oluyordu. Artık açık anahtar gizli anahtardan geri çıkarılıyor; gizli anahtar okunamıyorsa kilitleme hata veriyor, yeni çift yalnızca hiç anahtar yokken üretiliyor. Gerçek `SecureVault` dosyası geçici bir klasörde beş senaryoyla (Secure Enclave ile) denendi, hepsi geçti. Kilitleme hatasının kullanıcıya gösterilmemesi yeni açık soru olarak eklendi. Bkz. [[kilitli-ogeler]], [[acik-sorular]].
+
+## [2026-12-19] duzeltme | Kilitleme ve açma hataları artık panelde görünüyor
+Kilitleme başarısız olunca kart kilitsiz kalıyor ama yalnızca sistem günlüğüne yazılıyordu; sahip güvenli bir panoya bıraktığı şifreyi kilitli sanabilirdi. Sahibin onayıyla panelin üstüne birkaç saniye duran kırmızı bir uyarı satırı eklendi: tek kart kilitleme, güvenli panoya bırakma, panoyu güvenli yapma, kilidi kaldırma ve açılamayan kilitli kartlar için. Sahte bir ana klasörde anahtar okunamaz yapılarak denendi: uyarı çıktı, kart kilitsiz kaldı, anahtar dosyası değişmedi. Açılamayan kart uyarısı Touch ID gerektirdiği için denenmedi. Bkz. [[kilitli-ogeler]], [[acik-sorular]].

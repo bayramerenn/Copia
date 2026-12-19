@@ -76,6 +76,12 @@ final class PanelViewModel {
     /// The working text buffer bound to the editor while editing an item.
     var editingText: String = ""
 
+    /// A short error shown at the top of the panel, or nil when there is none.
+    /// Set through `showError(_:)`, which clears it again after a few seconds.
+    var errorMessage: String?
+    /// The pending task that clears `errorMessage`; replaced when a new error is shown.
+    private var errorClearTask: Task<Void, Never>?
+
     /// True while a layer such as a popover/sheet is open; the panel's custom
     /// keyboard capture (arrows, Return, ⌘⌫...) is disabled so keys reach the form.
     var isModalOpen = false
@@ -169,7 +175,10 @@ final class PanelViewModel {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         try? repository.updateBoard(id: board.id, name: name, colorHex: colorHex, isSecure: isSecure)
         if isSecure && !board.isSecure {
-            logFailure("lock board items") { try repository.lockAll(inBoard: board.id, vault: vault) }
+            logFailure("lock board items",
+                       userMessage: "Some items on this board could not be locked and are still unlocked. Items you locked before are safe.") {
+                try repository.lockAll(inBoard: board.id, vault: vault)
+            }
         }
         reload()
     }
@@ -224,7 +233,9 @@ final class PanelViewModel {
     func assign(itemId: String, toBoard boardId: String?) {
         try? repository.assign(itemId: itemId, toBoard: boardId)
         if let boardId, boards.first(where: { $0.id == boardId })?.isSecure == true {
-            logFailure("lock item") { try repository.lock(itemId: itemId, vault: vault) }
+            logFailure("lock item", userMessage: "This item could not be locked and is still unlocked. Items you locked before are safe.") {
+                try repository.lock(itemId: itemId, vault: vault)
+            }
         }
         reload()
     }
@@ -406,14 +417,16 @@ final class PanelViewModel {
     /// - Parameter item: The item whose lock state is toggled.
     func toggleLock(_ item: ClipItem) {
         if !item.isLocked {
-            logFailure("lock item") { try repository.lock(itemId: item.id, vault: vault) }
+            logFailure("lock item", userMessage: "This item could not be locked and is still unlocked. Items you locked before are safe.") {
+                try repository.lock(itemId: item.id, vault: vault)
+            }
             reload()
             return
         }
         Task {
             guard await authenticate(reason: "remove the lock from an item"),
                   let context = session.context else { return }
-            logFailure("remove lock") {
+            logFailure("remove lock", userMessage: "The lock could not be removed. The item is still locked.") {
                 try repository.removeLock(itemId: item.id, vault: vault, context: context)
             }
             reload()
@@ -461,24 +474,46 @@ final class PanelViewModel {
     /// Does nothing while the session is locked.
     private func revealVisibleLockedItems() {
         guard session.isUnlocked, let context = session.context else { return }
+        var failures = 0
         for item in items where item.isLocked && revealed[item.id] == nil {
             do {
                 revealed[item.id] = try repository.reveal(item, vault: vault, context: context)
             } catch {
+                failures += 1
                 NSLog("Copia: failed to reveal locked item: \(error)")
             }
+        }
+        if failures > 0 {
+            showError(failures == 1
+                ? "A locked item could not be opened. Its encrypted data may be missing or damaged."
+                : "\(failures) locked items could not be opened. Their encrypted data may be missing or damaged.")
+        }
+    }
+
+    /// Shows a short error at the top of the panel and clears it after a few seconds.
+    /// - Parameter message: The text to show; it must not contain clipboard content.
+    func showError(_ message: String) {
+        errorMessage = message
+        errorClearTask?.cancel()
+        errorClearTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled else { return }
+            self?.errorMessage = nil
         }
     }
 
     /// Runs a throwing operation and logs its error instead of propagating it.
     /// - Parameters:
     ///   - action: A short description used in the log message.
+    ///   - userMessage: Shown at the top of the panel if the operation fails, for
+    ///     failures the user must know about; `nil` to only log.
     ///   - body: The operation to run.
-    private func logFailure(_ action: String, _ body: () throws -> Void) {
+    private func logFailure(_ action: String, userMessage: String? = nil, _ body: () throws -> Void) {
         do {
             try body()
         } catch {
             NSLog("Copia: failed to \(action): \(error)")
+            if let userMessage { showError(userMessage) }
         }
     }
 }
