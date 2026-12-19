@@ -4,7 +4,7 @@
   Info.plist keys that Xcode cannot generate from build settings; merged with
   the generated Info.plist of the Copia target.
   SUFeedURL: where Sparkle downloads the list of releases (appcast). Every
-  installed copy keeps this address, so it must stay valid (see wiki/konular/dagitim.md).
+  installed copy keeps this address, so it must stay valid (see wiki/topics/distribution.md).
   SUPublicEDKey: Sparkle's public update-signing key, set through the
   SPARKLE_PUBLIC_ED_KEY build setting (project.pbxproj, Copia target, Debug and
   Release). While it is empty, update checks are off; release.sh refuses to ship

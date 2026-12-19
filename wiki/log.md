@@ -1,156 +1,162 @@
 ---
-amac: Projede olan her şeyin tarih sırasıyla, sadece sona eklenerek tutulan kaydı.
-tur: gunluk
-guncelleme: 2026-12-17
+purpose: A chronological, append-only record of everything that happens in the project.
+type: log
+updated: 2026-12-17
 ---
-# Günlük
+# Log
 
-Kurallar:
-- Yeni kayıt her zaman en alta eklenir.
-- Eski kayıtlar hiç değiştirilmez. Yanlış bir kayıt varsa altına `duzeltme` türünde yeni kayıt yazılır.
-- Başlık biçimi: `## [YYYY-AA-GG] tür | kısa başlık`
-- Türler: `karar`, `is`, `arastirma`, `test`, `wiki`, `duzeltme`
-- Son beş kayıt: `grep "^## \[" wiki/log.md | tail -5`
+Rules:
+- A new entry is always added at the bottom.
+- Old entries are never edited. If an entry is wrong, a new entry of type `fix` is written below it.
+- Heading format: `## [YYYY-MM-DD] type | short title`
+- Types: `decision`, `work`, `research`, `test`, `wiki`, `fix`
+- Last five entries: `grep "^## \[" wiki/log.md | tail -5`
 
-## [2026-07-09] is | Proje boş Xcode şablonuyla başladı
+## [2026-07-09] work | Project started from an empty Xcode template
 
-İlk commit (fd8f991), "Paste" adında boş bir SwiftUI Xcode projesi. İçinde yalnızca şablon `ContentView` ve uygulama dosyası var. Asıl kodun yazımı git geçmişine girmedi. Kod bir sonraki commit'te topluca geldi. Bkz. [[teknoloji-yigini]].
+First commit (fd8f991), an empty SwiftUI Xcode project named "Paste". It contains only the template `ContentView` and the app file. The actual code was never written into the git history. It arrived all at once in the next commit. See [[tech-stack]].
 
-## [2026-07-11] karar | Ad Copia oldu, proje açık kaynağa hazırlandı
+## [2026-07-11] decision | Renamed to Copia, project prepared for open source
 
-bfd03cf ile uygulama "Paste"ten "Copia"ya çevrildi ve asıl kod tek seferde eklendi (yaklaşık 3.600 satır ekleme): yakalama, depolama, panel, panolar, ayarlar. Yorumlar ve CLAUDE.md İngilizceye çevrildi. README, CONTRIBUTING, MIT lisansı ve `.gitignore` eklendi. Temel mimari kararlar bu committe görünür hâle geldi: [[acik-kaynak-copia]], [[ingilizce-kod-dili]], [[sandbox-kapali]], [[changecount-yoklama]], [[odak-calmayan-panel]], [[yalnizca-yerel-veri]], [[fts5-arama]], [[blob-deposu]], [[menu-cubugu-ajani]].
+bfd03cf renamed the app from "Paste" to "Copia" and added the actual code in one go (about 3,600 added lines): capture, storage, panel, boards, settings. Comments and CLAUDE.md were translated to English. README, CONTRIBUTING, the MIT license and `.gitignore` were added. The core architecture decisions became visible in this commit: [[open-source-copia]], [[english-code-language]], [[sandbox-disabled]], [[changecount-polling]], [[non-activating-panel]], [[local-only-data]], [[fts5-search]], [[blob-store]], [[menu-bar-agent]].
 
-## [2026-07-11] is | Panolar düzenlenebilir oldu
+## [2026-07-11] work | Boards became editable
 
-b140162 ile panolar (board) artık yalnızca silinmiyor, adı ve rengi de değiştirilebiliyor. Yeni pano formu, düzenlemeyi de karşılayan ortak bir forma dönüştürüldü. Bkz. [[panolar]].
+b140162 made boards editable: they can no longer only be deleted, their name and color can be changed too. The new-board form was turned into a shared form that also handles editing. See [[boards]].
 
-## [2026-07-11] is | README'ye panel ekran görüntüsü eklendi
+## [2026-07-11] work | Panel screenshot added to the README
 
-e5177a1 ile README'ye panelin ekran görüntüsü (`docs/panel.png`) eklendi. 3281d51 ile kırpılmış görüntü, kırpılmamış bir yakalamayla değiştirildi. Bkz. [[urun]].
+e5177a1 added a screenshot of the panel (`docs/panel.png`) to the README. 3281d51 replaced the cropped image with an uncropped capture. See [[product]].
 
-## [2026-12-16] duzeltme | Arama ve blob deposu hataları giderildi
+## [2026-12-16] fix | Search and blob store bugs fixed
 
-ccfe603 ile pano filtresi sonuç limitinden önce uygulanır oldu, sonuçlar önce sabitlenenler olacak şekilde sıralandı. FTS5'in indeksleyemediği sorgularda (`://`, `@`) LIKE yedeği eklendi. Ardışık kopyada sahipsiz kalan blob dosyaları artık siliniyor. TIFF görseller yakalanırken PNG'ye çevriliyor. Bkz. [[fts5-arama]], [[blob-deposu]].
+ccfe603 made the board filter apply before the result limit and sorted results so pinned items come first. A LIKE fallback was added for queries FTS5 cannot index (`://`, `@`). Orphaned blob files left behind by consecutive copies are now deleted. TIFF images are converted to PNG on capture. See [[fts5-search]], [[blob-store]].
 
-## [2026-12-16] karar | Geçmiş varsayılan olarak sonsuza kadar tutuluyor
+## [2026-12-16] decision | History is kept forever by default
 
-06649da ile saklama süresinin varsayılanı bir aydan "sonsuz"a çevrildi. Öğeler kullanıcı istemeden budanmasın diye. Daha önce süre seçmiş kullanıcıların tercihi korunuyor. Bkz. [[sonsuz-gecmis]].
+06649da changed the default retention from one month to "forever", so items are not pruned unless the user asks. The choice of users who had already picked a period is kept. See [[unlimited-history]].
 
-## [2026-12-16] karar | Touch ID ile kilitli öğeler, güvenli panolar ve uygulama kilidi
+## [2026-12-16] decision | Touch ID locked items, secure boards and app lock
 
-829be9c ile hassas öğeler Secure Enclave anahtarıyla şifrelenip Touch ID ile açılabilir oldu. Güvenli panoya bırakılan öğe kendiliğinden kilitleniyor. Panelin açılışı isteğe bağlı olarak Touch ID'ye bağlanabiliyor. Aynı committe Finder'a ⌘V gönderilmemesi, yeniden açılışta panelin gösterilmesi ve SQLite `secure_delete` da geldi. Bkz. [[touch-id-kilit]], [[finder-yapistirma-yok]], [[kilitli-ogeler]].
+829be9c made sensitive items encryptable with a Secure Enclave key and openable with Touch ID. An item dropped on a secure board locks itself automatically. Opening the panel can optionally require Touch ID. The same commit also brought not sending ⌘V to Finder, showing the panel on reopen, and SQLite `secure_delete`. See [[touch-id-lock]], [[no-paste-into-finder]], [[locked-items]].
 
-## [2026-12-16] karar | Pano öğeleri budanmıyor, kartlara başlık verilebiliyor
+## [2026-12-16] decision | Board items are not pruned, cards can have titles
 
-34cd3d2 ile saklama süresi dolsa bile panolardaki öğeler silinmiyor. Panolar kalıcı arşiv, geçmiş kısa ömürlü olabilsin diye. Kartlara aranabilir başlık verilebiliyor (⌘R). Başlıklar kilitli kartlarda da şifrelenmiyor. Bkz. [[pano-ogeleri-korunur]], [[panolar]].
+34cd3d2 stopped items on boards from being deleted even when the retention period expires. This is so boards are a permanent archive while history can be short-lived. Cards can be given a searchable title (⌘R). Titles are not encrypted on locked cards either. See [[board-items-kept]], [[boards]].
 
-## [2026-12-17] wiki | Proje wiki'si kuruldu
-Nighttold'da işe yarayan LLM Wiki düzeni Copia'ya uyarlandı: `wiki/` (durum, log, açık sorular, gelen kutusu, 10 konu, 15 karar), `CLAUDE.md`'ye wiki kuralları, commit'te log kaydını zorunlu kılan `.githooks/pre-commit`, log için `merge=union` ve Obsidian ayarı. Copia'ya özgü skill'ler (`gunluk-kontrol`, `derle-ve-dene`, `migration-ekle`, `wiki-bakim`) ve iki denetçi ajan (`dokuman-denetimi`, `gizlilik-denetimi`) yazıldı. Sayfalar kodu ve git geçmişini okuyan üç ajanla çıkarıldı; bulunan 15 riskli nokta [[acik-sorular]] sayfasında. `CLAUDE.md`'deki "dosyalar blob'a yazılır" cümlesi düzeltildi: dosyalar yalnızca yol olarak saklanıyor. Bkz. [[wiki-obsidian]], [[skiller-ve-ajanlar]].
+## [2026-12-17] wiki | Project wiki set up
+The LLM Wiki layout that worked in Nighttold was adapted for Copia: `wiki/` (status, log, open questions, inbox, 10 topics, 15 decisions), wiki rules in `CLAUDE.md`, `.githooks/pre-commit` which requires a log entry on commit, `merge=union` for the log, and the Obsidian settings. Copia-specific skills (`daily-check`, `build-and-try`, `add-migration`, `wiki-maintenance`) and two auditor agents (`doc-audit`, `privacy-audit`) were written. The pages were produced by three agents that read the code and git history; the 15 risky points they found are on [[open-questions]]. The sentence in `CLAUDE.md` saying "files are written to the blob store" was fixed: files are stored only as paths. See [[wiki-obsidian]], [[skills-and-agents]].
 
-## [2026-12-17] karar | Commit kancası durum sayfasını da istiyor
-Proje sahibinin isteğiyle `.githooks/pre-commit` sıkılaştırıldı: wiki dışında bir dosya değişen commit'te artık hem `wiki/log.md` hem `wiki/durum.md` bulunmalı. Neden: yalnızca log'u denetlemek, "nerede kaldık" sayfasının eskimesine izin veriyordu. Konu ve karar sayfaları hâlâ hook'la değil kuralla güncelleniyor. Bkz. [[wiki-obsidian]], [[skiller-ve-ajanlar]].
-## [2026-12-17] karar | Şifreli iCloud yedeği ve Copia'nın kendi Ayarlar penceresi
-Kasa anahtarı yalnızca bu Mac'te çalıştığı için kilitli kartlar Mac kaybında kurtarılamıyordu; Copia artık panoları ve kartları yedek parolasıyla şifrelenmiş bir dosya olarak iCloud Drive › Copia Backups'a günde bir kez yedekliyor ve başka Mac'e geri yükleyebiliyor. Yedekleme ve geri yükleme iki yalıtılmış ana klasörde uçtan uca denendi; sahip parolasını belirledi ve ilk yedek alındı. Aynı committe Ayarlar penceresi SwiftUI sahnesinden Copia'nın kendi penceresine taşındı, çünkü tam ekran alanlarda açılmıyor ve ⌘, çalışmıyordu. Bkz. [[sifreli-icloud-yedek]], [[yedekleme]], [[kendi-ayarlar-penceresi]], [[yalnizca-yerel-veri]].
+## [2026-12-17] decision | Commit hook also requires the status page
+At the owner's request `.githooks/pre-commit` was tightened: a commit that changes any file outside the wiki must now include both `wiki/log.md` and `wiki/status.md`. Why: checking only the log let the "where are we" page go stale. Topic and decision pages are still kept current by rule, not by the hook. See [[wiki-obsidian]], [[skills-and-agents]].
 
-## [2026-12-17] karar | Panolar sürükleyerek sıralanıyor
-Proje sahibi pano çiplerinin yerini sürükleyerek değiştirmek istedi. `board` tablosuna `sortOrder` kolonu eklendi (migration `v5-board-order`, eski panolar oluşturulma sırasını koruyor); çip başka bir çipin üstüne gelince yer değiştiriyor ve sıra hemen kaydediliyor. Yedekler sırayı taşıyor, sıra alanı olmayan eski yedekler de açılıyor. Derleme temiz; uygulamada henüz denenmedi. Bkz. [[pano-siralama]], [[panolar]].
-## [2026-12-17] karar | Kilitli kartlar yedeğe Touch ID'siz giriyor
-Kilitli kart varken otomatik yedek Touch ID'yi bekliyordu; sahip bunu kaldırmak istedi. Kart kilitlenirken içeriği, yalnızca yedek parolasıyla açılan bir escrow anahtarına da mühürleniyor (`v5-escrow` migration'ı); yedek bu kopyaları kartları açmadan taşıyor. Yalıtılmış iki ana klasörde Touch ID kullanılmadan yedek alındı, parola değişimi ve geri yükleme denendi, kilitli kartın içeriği doğru geldi. Sahibin gerçek verisinde kopya henüz oluşmadı, çünkü onay sırasında başka bir çalışma alanının derlediği eski Copia çalışıyordu. Bkz. [[sifreli-icloud-yedek]], [[yedekleme]], [[kilitli-ogeler]].
+## [2026-12-17] decision | Encrypted iCloud backup and Copia's own Settings window
+The vault key works only on this Mac, so locked cards could not be recovered if the Mac was lost; Copia now backs up boards and cards once a day as a file encrypted with the backup password to iCloud Drive › Copia Backups, and can restore it on another Mac. Backup and restore were tested end to end in two isolated home folders; the owner set the password and the first backup was taken. In the same commit the Settings window moved from a SwiftUI scene to Copia's own window, because it did not open in full-screen spaces and ⌘, did not work. See [[encrypted-icloud-backup]], [[backup]], [[own-settings-window]], [[local-only-data]].
 
-## [2026-12-17] karar | Değişmeyen içerik yeniden yedeklenmiyor
-Sahip, değişmeyen içeriğin her gün yeniden yedeklenmesini sorguladı. 7 yedek sınırı yüzünden aynı yedekler farklı eski yedekleri siliyordu; artık her yedeğin içerik parmak izi saklanıyor ve aynıysa dosya yazılmıyor. Kartı yalnızca kullanmak değişiklik sayılmıyor, kilitli kartlar Touch ID'siz karşılaştırılıyor. Altı senaryo yalıtılmış bir ana klasörde denendi. Bkz. [[yedekleme]], [[sifreli-icloud-yedek]].
+## [2026-12-17] decision | Boards are reordered by dragging
+The owner wanted to move board chips by dragging. A `sortOrder` column was added to the `board` table (migration `v5-board-order`, old boards keep their creation order); a chip swaps places when it lands on another chip and the order is saved immediately. Backups carry the order, and old backups without an order field still open. The build is clean; not yet tried in the app. See [[board-ordering]], [[boards]].
 
-## [2026-12-17] test | Ayarlar kısayolu ve değişiklik kontrolü sahipte doğrulandı
-Sahip, gerçek kurulumda panelde ⌘, ile Ayarlar'ın açıldığını ve "Back Up Now"ın değişiklik yokken yedek almayıp "Already up to date" dediğini doğruladı. Yeni Mac'e geri yükleme ve yalnızca bulutta duran yedekten geri yükleme testleri sahibin isteğiyle sonraya bırakıldı; [[durum]] ve [[acik-sorular]] sayfalarına not edildi. Bkz. [[yedekleme]], [[kendi-ayarlar-penceresi]].
+## [2026-12-17] decision | Locked cards enter the backup without Touch ID
+With a locked card present the automatic backup waited for Touch ID; the owner wanted that removed. When a card is locked its content is also sealed to an escrow key that only the backup password can open (`v5-escrow` migration); the backup carries these copies without opening the cards. A backup was taken without Touch ID in two isolated home folders, password change and restore were tried, and the locked card's content came back correct. The copy has not yet been created in the owner's real data, because an old Copia built by another workspace was running at the time of approval. See [[encrypted-icloud-backup]], [[backup]], [[locked-items]].
 
-## [2026-12-18] duzeltme | Pano sıralaması kendi sürükleme hareketine taşındı
-Board çipleri ikinci sürüklemede yer değiştirmiyordu: SwiftUI önceki sürüklemenin veri sağlayıcısını yeniden kullanıyor, sürüklenen panonun kimliği bayatlıyordu. Apple'ın `reorderable()` API'si denendi ama iki çipin arasına denk getirmek zordu. Sahibin onayıyla sıralama macOS sürükle-bırakından çıkarılıp şeridin kendi hareket takibine (`DragGesture`) taşındı; çip imleçle kayıyor, komşunun ortasını geçince tek adım yer değiştiriyor. Sağ tık menüsüne "Move Left / Move Right" eklendi. Sahip uygulamada denedi. Bkz. [[pano-siralama]], [[panolar]].
+## [2026-12-17] decision | Unchanged content is not backed up again
+The owner questioned backing up unchanged content every day. With the 7-backup limit, identical backups were deleting different older backups; now a content fingerprint is stored for each backup and if it is the same no file is written. Merely using a card does not count as a change, and locked cards are compared without Touch ID. Six scenarios were tried in an isolated home folder. See [[backup]], [[encrypted-icloud-backup]].
 
-## [2026-12-18] karar | Yedek 6 saatte bir alınıyor, eski yedekler seyreltiliyor
-Sahip yedeğin ne zaman alındığını sordu ve gün içinde eklenen bilginin bir sonraki güne kadar yedeksiz kaldığını gördü. Otomatik yedek aralığı 24 saatten 6 saate indi, kontrol saatte bir yapılıyor. Düz 7 yedek sınırı bu sıklıkta iki güne inecekti, 28 yedek de fazla bulundu; artık son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. Silme mantığı örnek dosya adlarıyla ayrı bir betikte denendi; kurulan sürüm hemen bir yedek aldı. Bkz. [[yedekleme]], [[sifreli-icloud-yedek]].
+## [2026-12-17] test | Settings shortcut and change check verified by the owner
+The owner confirmed on their real setup that ⌘, in the panel opens Settings and that "Back Up Now" takes no backup when nothing changed and says "Already up to date". The restore-to-a-new-Mac test and the restore-from-a-cloud-only-backup test were postponed at the owner's request; noted on [[status]] and [[open-questions]]. See [[backup]], [[own-settings-window]].
 
-## [2026-12-18] duzeltme | Veri kaybettiren silmeler güvenli hale getirildi
-Board'larda kalıcı bilgi tutulmaya başlayınca üç silme yolu riskli bulundu (Gemini incelemesiyle de doğrulandı). Sahibin seçimiyle paneldeki "Clear History…" artık onay soruyor ve yalnızca sabitlenmemiş, board'a atanmamış kartları siliyor; Ayarlar'daki "Keep pinned…" seçeneği board kartlarını da koruyor; düz ⌫ artık kart silmiyor, yalnızca ⌘⌫ siliyor. Sahip onay penceresini panelde gördü. Bkz. [[panel-ve-yapistirma]], [[panolar]], [[acik-sorular]].
+## [2026-12-18] fix | Board ordering moved to its own drag gesture
+Board chips did not swap on the second drag: SwiftUI reuses the previous drag's data provider, so the dragged board's id went stale. Apple's `reorderable()` API was tried but it was hard to land between two chips. With the owner's approval, ordering was taken out of macOS drag-and-drop and moved to the strip's own gesture tracking (`DragGesture`); the chip follows the cursor and swaps one step once it passes the middle of its neighbor. "Move Left / Move Right" was added to the right-click menu. The owner tested it in the app. See [[board-ordering]], [[boards]].
 
-## [2026-12-18] duzeltme | Board şeridi genişledi, kart sürükleme düzeltildi
-Sahip board şeridinin dar kaldığını söyledi: şerit 400 pt ile sınırlıydı, artık çipler kadar genişliyor ve yer kalmayınca kaydırılıyor. Gemini'nin bulduğu "eski sürükleme kimliği" hatası düzeltilirken ilk deneme aynı kartın ikinci sürüklemesini bozdu (SwiftUI başlangıç kodunu yeniden çalıştırmıyor); kimlik artık fare basışında imlecin altındaki karttan alınıyor. Sahibin şikâyet ettiği "kopya imleçten uzakta" sorunu, kopyanın kartla aynı boyuta getirilmesiyle çözüldü. Claude ekranda arka arkaya ve aynı kartla sürüklemeyi denedi; test sırasında yanlış klasöre düşen bir test dosyası geri alındı. Bkz. [[panolar]].
+## [2026-12-18] decision | Backup every 6 hours, old backups thinned out
+The owner asked when the backup is taken and saw that information added during the day stayed unbacked until the next day. The automatic backup interval went from 24 hours to 6 hours, checked hourly. A flat limit of 7 backups would have shrunk to two days at this frequency, and 28 backups was too many; now the last 24 hours are kept in full, and before that one backup per day for 7 days. The deletion logic was tried in a separate script with sample file names; the installed version took a backup right away. See [[backup]], [[encrypted-icloud-backup]].
 
-## [2026-12-18] duzeltme | Kart sürüklemede yanlış kart ve çipleri kapatan kopya
-Sahip ilk kartı sürükleyince kopyanın imleçten uzakta çıktığını, kart boyutundaki kopyanın da board çiplerini kapattığını bildirdi. Claude ekranda inceledi: çok geniş bir ekran görüntüsü kartın dışına taşıyor ve soldaki iki kartın tıklamalarını alıyordu, yani başka bir kart sürükleniyordu (sahibin denemesinde bu kart "Nighttold"a gitti). Kartın tıklama alanı kendi çerçevesiyle sınırlandı; sürükleme kopyası, imlecin altında küçük bir kart gösteren saydam bir tuvale çevrildi. İki ayrı tutuş noktasıyla ve gerçek bir bırakmayla denendi. Bkz. [[panolar]].
+## [2026-12-18] fix | Deletions that lose data were made safe
+Once boards began holding permanent information, three deletion paths were found risky (also confirmed by Gemini's review). With the owner's choice, "Clear History…" in the panel now asks for confirmation and deletes only cards that are not pinned and not assigned to a board; the "Keep pinned…" option in Settings also protects board cards; plain ⌫ no longer deletes a card, only ⌘⌫ does. The owner saw the confirmation dialog in the panel. See [[panel-and-pasting]], [[boards]], [[open-questions]].
 
-## [2026-12-19] is | Fare tekerleğiyle kartlar arasında kaydırma
-Sahip yüzlerce kart arasında ok tuşlarıyla tek tek gitmenin yavaş olduğunu söyledi ve seçeneklerden fare tekerleğini seçti. İlk sürüm dikey olayı yatay olaya çeviriyordu; düz tekerlekte yavaş kaldı, sahibin Logitech faresinde hiç çalışmadı. Geçici bir kayıtla farenin evresiz, tık başına ~103 noktalık hassas olaylar gönderdiği görüldü; artık imlecin altındaki yana kayan alan doğrudan kaydırılıyor. Sahip Logitech faresiyle doğruladı. Bu süreçte Claude kısa bir "bozulmuş" bildirimini yanlış okuyup çalışan değişikliği bir kez geri aldı. Bkz. [[panel-ve-yapistirma]].
+## [2026-12-18] fix | Board strip widened, card dragging fixed
+The owner said the board strip stayed narrow: it was capped at 400 pt, now it grows as wide as the chips and scrolls when there is no room. While fixing the "stale drag id" bug found by Gemini, the first attempt broke a second drag of the same card (SwiftUI does not rerun the start code); the id is now taken from the card under the cursor on mouse down. The "copy far from the cursor" problem the owner complained about was solved by making the copy the same size as the card. Claude tried dragging on screen back to back and with the same card; a test file that landed in the wrong folder during testing was reverted. See [[boards]].
 
-## [2026-12-19] duzeltme | Kasa anahtarı sessizce yeniden üretilmiyor
-Gemini incelemesinde de çıkan risk: `vault-public` okunamazsa Copia yeni anahtar çiftini `vault-key`'in üstüne yazıyor, eski kilitli kartlar sessizce açılamaz oluyordu. Artık açık anahtar gizli anahtardan geri çıkarılıyor; gizli anahtar okunamıyorsa kilitleme hata veriyor, yeni çift yalnızca hiç anahtar yokken üretiliyor. Gerçek `SecureVault` dosyası geçici bir klasörde beş senaryoyla (Secure Enclave ile) denendi, hepsi geçti. Kilitleme hatasının kullanıcıya gösterilmemesi yeni açık soru olarak eklendi. Bkz. [[kilitli-ogeler]], [[acik-sorular]].
+## [2026-12-18] fix | Wrong card on drag and a copy covering the chips
+The owner reported that dragging the first card showed the copy far from the cursor, and that the card-sized copy covered the board chips. Claude inspected it on screen: a very wide screenshot overflowed the card and took the clicks of the two cards on its left, so a different card was being dragged (in the owner's try, that card went to "Nighttold"). The card's hit area was limited to its own frame; the drag copy was turned into a transparent canvas showing a small card under the cursor. Tried with two different grab points and a real drop. See [[boards]].
 
-## [2026-12-19] duzeltme | Kilitleme ve açma hataları artık panelde görünüyor
-Kilitleme başarısız olunca kart kilitsiz kalıyor ama yalnızca sistem günlüğüne yazılıyordu; sahip güvenli bir panoya bıraktığı şifreyi kilitli sanabilirdi. Sahibin onayıyla panelin üstüne birkaç saniye duran kırmızı bir uyarı satırı eklendi: tek kart kilitleme, güvenli panoya bırakma, panoyu güvenli yapma, kilidi kaldırma ve açılamayan kilitli kartlar için. Sahte bir ana klasörde anahtar okunamaz yapılarak denendi: uyarı çıktı, kart kilitsiz kaldı, anahtar dosyası değişmedi. Açılamayan kart uyarısı Touch ID gerektirdiği için denenmedi. Bkz. [[kilitli-ogeler]], [[acik-sorular]].
+## [2026-12-19] work | Mouse wheel scrolling across cards
+The owner said going card by card with the arrow keys through hundreds of cards was slow and chose the mouse wheel from the options. The first version turned the vertical event into a horizontal one; it stayed slow on a plain wheel and did not work at all on the owner's Logitech mouse. A temporary log showed the mouse sends phaseless precise events of about 103 points per click; now the sideways-scrolling area under the cursor is scrolled directly. The owner confirmed with the Logitech mouse. During this, Claude misread a short "broken" notice and once reverted a change that was working. See [[panel-and-pasting]].
 
-## [2026-12-19] is | Kaydırdıkça yükleme ve kart sayacı
-Panel en fazla 50 kart gösteriyordu (Gemini incelemesinde çıktı); sahibin 116 kartının yarısından fazlasına kaydırarak ulaşılamıyordu. Sahibin seçimiyle liste 50'lik sayfalarla, sona yaklaşınca yükleniyor; sahibin isteğiyle üst şeride görünümün toplamını gösteren bir sayaç eklendi. Claude ekranda listenin sonuna kadar kaydırıp en eski kartları ve arama sayacını gördü; pano sayacını sahip doğruladı. Bkz. [[panel-ve-yapistirma]].
+## [2026-12-19] fix | Vault key is no longer silently regenerated
+A risk also found in Gemini's review: if `vault-public` could not be read, Copia wrote a new key pair over `vault-key` and old locked cards silently became impossible to open. Now the public key is recovered from the private key; if the private key cannot be read, locking fails with an error, and a new pair is generated only when there is no key at all. The real `SecureVault` file was tried in a temporary folder with five scenarios (with the Secure Enclave), all passed. The locking error not being shown to the user was added as a new open question. See [[locked-items]], [[open-questions]].
 
-## [2026-12-19] arastirma | Uzak masaüstünde Copia gizliliği
-Sahip, AnyDesk ile bağlanan kişinin Copia panelini görebildiğini söyledi. Üç yönlü araştırma yapıldı: pencereyi yakalamadan gizleme, diğer şifre ve pano yöneticileri, oturumu fark etme. Panele `sharingType = .none` verildi; sahip canlı AnyDesk oturumunda panelin artık görünmediğini doğruladı. Aynı oturumda AnyDesk'in `--backend` süreci ve SkyLight'ın ekran izleyici işareti bağlantıyı güvenilir şekilde gösterdi. Bkz. [[uzak-masaustu]], [[gizlilik]].
+## [2026-12-19] fix | Locking and unlocking errors now show in the panel
+When locking failed the card stayed unlocked but this was only written to the system log; the owner could think a password dropped on a secure board was locked. With the owner's approval, a red warning line that stays for a few seconds was added at the top of the panel: for locking a single card, dropping on a secure board, making a board secure, removing the lock, and locked cards that cannot be opened. It was tried in a fake home folder with the key made unreadable: the warning appeared, the card stayed unlocked, the key file did not change. The warning for a card that cannot be opened needs Touch ID, so it was not tried. See [[locked-items]], [[open-questions]].
 
-## [2026-12-19] is | Ekran paylaşılırken kart içerikleri gizleniyor
-`sharingType = .none` her uzak masaüstü aracında işe yaramadığı için sahibin onayıyla ikinci katman eklendi: ekran izleyici işareti ya da AnyDesk oturum süreci görülünce kart içerikleri gizleniyor, oturum bitince geri geliyor; göz düğmesiyle elle de açılıyor. Claude bir ekran kaydı başlatarak kendiliğinden açılıp kapandığını ve düğmeyi ekranda denedi. Bkz. [[uzak-masaustu]].
+## [2026-12-19] work | Load-as-you-scroll and card counter
+The panel showed at most 50 cards (found in Gemini's review); more than half of the owner's 116 cards could not be reached by scrolling. With the owner's choice the list loads in pages of 50 as the end approaches; at the owner's request a counter showing the total of the view was added to the top strip. Claude scrolled to the end of the list on screen and saw the oldest cards and the search counter; the owner confirmed the clipboard counter. See [[panel-and-pasting]].
 
-## [2026-12-19] karar | Gizli görünümün göz düğmesi kaldırıldı
-Claude gizli görünümü elle açmak için üst şeride bir göz düğmesi eklemişti; sahip amacını anlamadı ve istemedi, kaldırıldı. Gizli görünüm yalnızca ekran paylaşımı ya da uzak bağlantı fark edilince açılıyor. Bkz. [[uzak-masaustu]].
+## [2026-12-19] research | Copia privacy on remote desktop
+The owner said the person connecting via AnyDesk could see the Copia panel. Research was done in three directions: hiding the window without capturing it, other password and clipboard managers, detecting the session. The panel was given `sharingType = .none`; the owner confirmed in a live AnyDesk session that the panel is no longer visible. In the same session AnyDesk's `--backend` process and SkyLight's screen-watcher flag showed the connection reliably. See [[remote-desktop]], [[privacy]].
 
-## [2026-12-19] duzeltme | Kilitlerken resim kaybı ve şifre yöneticisi işaretleri
-Gemini incelemesinden kalan iki hata düzeltildi. Kilitlerken blob dosyası okunamazsa hata yutuluyor ve resim mühürlenmeden siliniyordu; artık kilitleme hata verip hiçbir şeyi silmiyor (okunamayan dosyanın hata verdiği sahte ana klasörde doğrulandı, panel uyarısı daha önce denenmişti; uçtan uca kilitleme ekran kontrolü onayı gelmediği için denenmedi). Yakalama artık `TransientType` ve `AutoGeneratedType` işaretli kopyaları da atlıyor; üç işaret ve iki işaretsiz metinle denendi. Bkz. [[kilitli-ogeler]], [[pano-yakalama]], [[acik-sorular]].
+## [2026-12-19] work | Card contents are hidden while the screen is shared
+Because `sharingType = .none` does not work with every remote desktop tool, a second layer was added with the owner's approval: when the screen-watcher flag or the AnyDesk session process is seen, card contents are hidden and come back when the session ends; they can also be opened manually with an eye button. Claude started a screen recording and tried that it turned on and off by itself, and tried the button on screen. See [[remote-desktop]].
 
-## [2026-12-19] test | Kilitleme hataları uçtan uca denendi, eksik dosya uyarısı eklendi
-Sahibin isteğiyle denenmemiş kısımlar sahte ana klasörde ve sahibin Touch ID'siyle denendi. Okunamayan resim dosyalı kart kilitlenmedi, uyarı çıktı, dosya yerinde kaldı. Kilitli kartın şifreli dosyası silinince Copia kartı uyarısız ve içi boş açıyordu; artık metni gösterip "tam açılamadı" uyarısı veriyor. Bu durum daha önce yanlışlıkla düzeltildi sayılıp açık sorulardan silinmişti. Bkz. [[kilitli-ogeler]].
+## [2026-12-19] decision | Eye button of the hidden view removed
+Claude had added an eye button to the top strip to open the hidden view manually; the owner did not understand its purpose and did not want it, so it was removed. The hidden view turns on only when screen sharing or a remote connection is detected. See [[remote-desktop]].
 
-## [2026-12-20] duzeltme | Açılmamış kilitli kartta yapıştırma durduruluyor
-Gemini incelemesinden: `Paster.paste`, açılmamış kilitli kartta panoya bir şey yazmadan yine ⌘V gönderiyordu; yalnızca panel katmanı koruyordu. Yapıştırma ve kopyalama artık en başta bu durumu reddediyor. Hata panelde oluşmadığı için gösterilemedi; sahip normal ve kilitli kart yapıştırmanın bozulmadığını doğruladı. Bkz. [[kilitli-ogeler]].
+## [2026-12-19] fix | Image loss when locking and password manager flags
+Two bugs left from Gemini's review were fixed. When locking, if the blob file could not be read the error was swallowed and the image was deleted without being sealed; now locking fails with an error and deletes nothing (verified in a fake home folder where the unreadable file raised an error; the panel warning had been tried before; the end-to-end locking screen check was not tried because the screen-control approval did not come). Capture now also skips copies flagged `TransientType` and `AutoGeneratedType`; tried with three flags and two unflagged texts. See [[locked-items]], [[clipboard-capture]], [[open-questions]].
 
-## [2026-12-20] duzeltme | Erişilebilirlik izni penceresi açılış başına bir kez
-İzin verilmemişken her yapıştırmada sistem izin penceresi yeniden açılıyordu. Artık açılış başına bir kez soruluyor; sonraki yapıştırmalar yalnızca panoya kopyalıyor, izin Ayarlar'dan verilebiliyor. Denemek sahibin iznini geri almayı gerektirdiği için ekranda denenmedi. Bkz. [[panel-ve-yapistirma]].
+## [2026-12-19] test | Locking errors tried end to end, missing file warning added
+At the owner's request the untried parts were tried in a fake home folder and with the owner's Touch ID. A card with an unreadable image file was not locked, the warning appeared, the file stayed in place. When the encrypted file of a locked card was deleted, Copia opened the card with no warning and empty; it now shows the text and gives a "could not fully open" warning. This case had earlier been wrongly counted as fixed and removed from the open questions. See [[locked-items]].
 
-## [2026-12-20] karar | Girişte başlatma ilk açılışta soruluyor
-Copia ilk açılışta kendini sormadan giriş öğesi yapıyordu. Sahip "ilk açılışta sorsun" seçeneğini seçti. Test sırasında iki hata yakalandı: Defaults'un kayıtlı varsayılanları yüzünden ayar hep "değiştirilmiş" görünüyordu, ve ilk hatalı deneme test kopyasını giriş öğesi yaptı; ikisi düzeltildi, test kopyalarının kayıtları kaldırıldı (macOS listesinde kapalı kayıt olarak kalabilirler). Temiz bir test kimliğinde soru çıktı; sahibin kurulumunda çıkmadı. Bkz. [[ayarlar-ve-kisayollar]].
+## [2026-12-20] fix | Pasting stops for an unopened locked card
+From Gemini's review: `Paster.paste` still sent ⌘V for an unopened locked card without writing anything to the clipboard; only the panel layer protected it. Pasting and copying now reject this case at the very start. The error could not be shown because it does not arise in the panel; the owner confirmed that pasting normal and locked cards was not broken. See [[locked-items]].
 
-## [2026-12-20] duzeltme | Test kopyası giriş öğeleri listesinde kaldı
-İlk açılış testinden kalan test kopyası, sahibin Giriş Öğeleri listesinde ikinci bir "Copia" olarak göründü. Kayıt kapalı ve işaret ettiği dosya silindi; macOS'un kaydı kaldırmasının tek komut yolu tüm uygulamaların izinlerini sıfırladığı için kullanılmadı, sahibe düğmeyi kapatması önerildi. Bundan sonra bu tür testler farklı bir uygulama adıyla derlenecek. Bkz. [[ayarlar-ve-kisayollar]].
+## [2026-12-20] fix | Accessibility permission dialog once per launch
+When permission was not granted, the system permission dialog opened again on every paste. It is now asked once per launch; later pastes only copy to the clipboard, and the permission can be granted in Settings. It was not tried on screen because it would require revoking the owner's permission. See [[panel-and-pasting]].
 
-## [2026-12-20] duzeltme | Açılış başarısız olunca uyarı ve çıkış
-Açılış hatası yalnızca loglanıyordu; Copia çalışıyor görünüp hiçbir şey kaydetmiyordu. Artık uyarı gösterip kapanıyor. Veri klasörünün yerine dosya konan sahte bir ana klasörde denendi; uygulamanın uyarıyı gösterip beklediği süreç durumundan doğrulandı, ekran görüntüsü alınmadı. Bu testte sahip sık izin isteklerinden rahatsız oldu: her test kopyası ayrı kimlik aldığı için izin yeniden soruluyordu; bundan sonra tek bir sabit test kimliği kullanılacak. Bkz. [[mimari]].
+## [2026-12-20] decision | Launch at login is asked on first launch
+Copia was making itself a login item on first launch without asking. The owner chose the "ask on first launch" option. Two bugs were caught during testing: because of Defaults' registered defaults the setting always looked "changed", and the first faulty try made the test copy a login item; both were fixed, and the test copies' registrations were removed (they may remain as disabled entries in the macOS list). The question appeared on a clean test identity; it did not appear on the owner's install. See [[settings-and-shortcuts]].
 
-## [2026-12-20] duzeltme | Büyük görsel kopyalanınca donma giderildi
-Yakalama tüm işi ana thread'de yapıyordu. Panodan ham veri okuma ana thread'de kaldı; özet, PNG çevirme ve dosya/veritabanı yazımı seri bir arka plan kuyruğuna taşındı. Sabit test kimliğiyle sahte ana klasörde denendi: metin, dosya, zengin metin ve 113 MB'lık TIFF doğru sırayla kaydedildi, TIFF PNG'ye çevrildi; işleme sırasında ana thread örneklerin tamamında boştaydı. Ekran kontrolü istenmedi. Bkz. [[pano-yakalama]].
+## [2026-12-20] fix | Test copy stayed in the login items list
+The test copy left over from the first-launch test appeared as a second "Copia" in the owner's Login Items list. The entry is disabled and the file it pointed to was deleted; the only one-command way to make macOS remove the entry would reset the permissions of all apps, so it was not used, and the owner was advised to switch the toggle off. From now on tests like this will be built under a different app name. See [[settings-and-shortcuts]].
 
-## [2026-12-20] duzeltme | Test kopyaları sahibin geçmişine girdi
-Arka plan yakalama testinde gerçek Copia kapatılmadığı için panoya yazılan test içerikleri (iki 55 MB'lık resim dahil yedi kart) sahibin geçmişine kaydedildi; sahip sildi. `derle-ve-dene` skill'ine yalıtılmış test kuralları eklendi: sabit test kimliği, panoya yazan testten önce gerçek Copia'yı kapatmak, ekransız doğrulama. Bkz. [[skiller-ve-ajanlar]].
+## [2026-12-20] fix | Launch failure now shows a warning and quits
+A launch error was only logged; Copia looked like it was running but saved nothing. It now shows a warning and quits. Tried in a fake home folder where a file was placed in the data folder's spot; that the app showed the warning and waited was verified from the process state, no screenshot was taken. In this test the owner was bothered by frequent permission prompts: each test copy got a separate identity, so permission was asked again; from now on a single fixed test identity will be used. See [[architecture]].
 
-## [2026-12-20] duzeltme | Resim kaydırması için diskte küçük resim; ⌘C kısayolu
-Panel her kartta tam görseli çözdüğü için büyük ekran görüntülerinde kaydırma takılıyordu. Sahip bellek ve disk seçeneklerinden diske kaydetmeyi seçti: her PNG'nin yanında 640 piksellik bir JPEG küçük resim tutuluyor, bellekte sınırlı bir önbellek var. Gizlilik denetimi sonrası kilitlenen/silinen görselin küçük resmi bellekten de atılıyor, kilitli kartlar küçük resim üretmiyor, açılışta yarım kalan dosyalar temizleniyor. Ayrıca Ayarlar'da kısayol sıfırlanınca ⌘C'nin sistem genelinde kalması düzeltildi. Sabit test kimliğiyle denendi; ⌘C düzeltmesi ekranda denenmedi. Bkz. [[depolama-ve-arama]], [[ayarlar-ve-kisayollar]].
+## [2026-12-20] fix | Freeze when copying a large image fixed
+Capture did all the work on the main thread. Reading raw data from the clipboard stayed on the main thread; the summary, PNG conversion and file/database writes were moved to a serial background queue. Tried in a fake home folder with the fixed test identity: text, file, rich text and a 113 MB TIFF were saved in the right order, the TIFF was converted to PNG; the main thread was idle in all samples during processing. A screen check was not requested. See [[clipboard-capture]].
 
-## [2026-12-20] is | README ve CONTRIBUTING güncellendi; AnyDesk gizli görünümü denendi
-README'ye eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, pano ve sabitleme koruması, ekran paylaşımında gizleme, küçük resimler ve yedek konumu eklendi. CONTRIBUTING'e `Security` ve `Backup` klasörleri ile migration, gizlilik ve test kuralları eklendi. Sahip, uzak oturumda kart içeriklerinin kendiliğinden gizlenmesini AnyDesk ile denedi, sorun çıkmadı. Bkz. [[uzak-masaustu]], [[durum]].
+## [2026-12-20] fix | Test copies entered the owner's history
+In the background capture test the real Copia was not closed, so test content written to the clipboard (seven cards including two 55 MB images) was saved into the owner's history; the owner deleted it. Isolated testing rules were added to the `build-and-try` skill: the fixed test identity, closing the real Copia before a test that writes to the clipboard, and verification without a screen. See [[skills-and-agents]].
 
-## [2026-12-20] is | İkon setindeki kopya dosyalar kaldırıldı
-`AppIcon.appiconset` içinde `icon_32 1.png`, `icon_256 1.png`, `icon_512 1.png` adlı üç dosya asıllarıyla birebir aynıydı ve `Contents.json` 32, 256 ve 512 puntoluk 1x boyutlar için bunları gösteriyordu. JSON asıl dosyalara yönlendirildi, kopyalar silindi; derleme ikonu sorunsuz üretti. Bkz. [[durum]].
-## [2026-12-20] karar | Yeni uygulama ikonu
-Sahip mor ve pastel geçişli yapay zekâ çıktılarını istemedi; Claude'un beş renk önerisinden sonra Gemini'de ürettiği siyah zemin ve metal kartlardan "C" tasarımını seçti. Claude gri zemini maskeyle kesti, ikonu 1024'lük tuvalde 824 piksellik gövdeye yerleştirdi, on boyutu yeniden üretti ve eski " 1" kopyalarını sildi; uygulama derlendi, paketteki ikon kontrol edildi. Bkz. [[uygulama-ikonu]], [[durum]].
+## [2026-12-20] fix | On-disk thumbnails for image scrolling; ⌘C shortcut
+The panel decoded the full image on every card, so scrolling stuttered with large screenshots. The owner chose saving to disk from the memory and disk options: a 640-pixel JPEG thumbnail is kept next to each PNG, with a bounded cache in memory. After the privacy audit, the thumbnail of a locked or deleted image is also dropped from memory, locked cards do not produce thumbnails, and half-finished files are cleaned up at launch. Also fixed: ⌘C staying system-wide after the shortcut is reset in Settings. Tried with the fixed test identity; the ⌘C fix was not tried on screen. See [[storage-and-search]], [[settings-and-shortcuts]].
 
-## [2026-12-20] is | Menü çubuğu simgesi logoya çevrildi
-Sahip menü çubuğunda da logonun görünmesini istedi. Renkli logo 18 pikselde okunmadığı için metal kartlardan tek renkli bir siluet çıkarıldı ve `MenuBarIcon` şablon görseli olarak eklendi; `AppDelegate` artık sistem simgesi yerine bunu kullanıyor. Test kimliği ve sahte ana klasörle çalıştırılıp menü çubuğunda ekran görüntüsüyle görüldü. Bkz. [[uygulama-ikonu]], [[menu-cubugu-ajani]].
+## [2026-12-20] work | README and CONTRIBUTING updated; AnyDesk hidden view tried
+The README gained the missing shortcuts (⌘L, ⌘R, ⌘,), the forever-history default, clipboard and pin protection, hiding on screen sharing, thumbnails and the backup location. CONTRIBUTING gained the `Security` and `Backup` folders and the migration, privacy and test rules. The owner tried the automatic hiding of card contents in a remote session with AnyDesk; no problems. See [[remote-desktop]], [[status]].
 
-## [2026-12-20] karar | Dağıtım: Developer ID, ayrı release reposu, Sparkle
-Sahip ücretli Apple Developer üyeliği alacak, yeni sürümün kullanıcıya kendiliğinden haber verilmesini istedi ve ileride ücretli olma ihtimalini sordu. Karar: Developer ID + notarization, sahibin Mac'inde çalışan `scripts/release.sh`, zip ve appcast için ayrı public `Copia-releases` reposu (kod reposu private olsa da güncelleme sürer), Sparkle ile güncelleme. "Ağa çıkmaz" ilkesine güncelleme kontrolü istisnası eklendi; pano içeriği yine gönderilmiyor. Bkz. [[dagitim-ve-guncelleme]], [[dagitim]], [[yalnizca-yerel-veri]].
+## [2026-12-20] work | Duplicate files in the icon set removed
+Three files in `AppIcon.appiconset` named `icon_32 1.png`, `icon_256 1.png` and `icon_512 1.png` were byte-for-byte identical to the originals, and `Contents.json` pointed to them for the 32, 256 and 512 point 1x sizes. The JSON was redirected to the original files and the copies were deleted; the build produced the icon without trouble. See [[status]].
 
-## [2026-12-20] is | Birim testleri ve Sparkle eklendi
-`CopiaTests` hedefi eklendi (39 test: migration, kayıt deposu, arama, yedek şifrelemesi, escrow, küçük resimler); test sırasında uygulama hiçbir şey kurmuyor ve dosyalar geçici bir ana klasöre gidiyor, gerçek verinin değişmediği kontrol edildi. Sparkle paketi, Hardened Runtime, Ayarlar'da güncelleme bölümü ve menüde "Check for Updates…" eklendi; imza anahtarı girilene kadar güncelleme kontrolü kapalı. İlk sürüm sahibin sertifika ve anahtar kurulumunu bekliyor. Bkz. [[dagitim]].
+## [2026-12-20] decision | New app icon
+The owner did not want purple, pastel-gradient AI output; after Claude's five color suggestions, they chose the "C" design on a black background made of metal cards that Claude generated in Gemini. Claude cut the gray background with a mask, placed the icon in an 824-pixel body on a 1024 canvas, regenerated the ten sizes and deleted the old " 1" copies; the app was built and the icon in the bundle was checked. See [[app-icon]], [[status]].
 
-## [2026-12-20] is | Yayın için kurulum ve gizlilik düzeltmeleri
-Gizlilik denetimi engel bulmadı; önerileri uygulandı: script açık anahtarı olmayan sürümü reddediyor, sürüm notları appcast'in içine yazılıyor (güncelleme penceresi web sayfası yüklemiyor), Sparkle'ın sistem bilgisi gönderimi kapalı, test sırasında anahtar zinciri okunmuyor ve yazılmıyor. Sahip bireysel geliştirici; script Apple'ın bulut Developer ID sertifikasını kullanıyor. Sahip `copia-notary` notarization profilini ve Sparkle imza anahtarını kurdu, açık anahtar projeye yazıldı. Bkz. [[dagitim]].
+## [2026-12-20] work | Menu bar icon turned into the logo
+The owner wanted the logo to show in the menu bar too. Since the colored logo is unreadable at 18 pixels, a one-color silhouette was made from the metal cards and added as the `MenuBarIcon` template image; `AppDelegate` now uses it instead of a system symbol. It was run with the test identity and a fake home folder and seen in the menu bar in a screenshot. See [[app-icon]], [[menu-bar-agent]].
 
-## [2026-12-20] is | İlk sürüm 1.0.0 yayımlandı
-Public `Copia-releases` reposu ve GitHub Pages açıldı; `scripts/release.sh 1.0.0` uygulamayı derledi, bulut Developer ID sertifikasıyla imzaladı, Apple notarization'ı kabul etti, zip ve appcast yayımlandı, `v1.0.0` etiketi pushlandı. Yedek alındıktan sonra imzalı sürüm sahibin Mac'ine kuruldu; sahip yapıştırmayı, kilitli kartı Touch ID ile açmayı ve "Check for Updates…" denedi, üçü de çalıştı. Spotlight'ta görünen iki eski Copia kopyası çöp kutusuna taşındı. Bkz. [[dagitim]], [[dagitim-ve-guncelleme]].
+## [2026-12-20] decision | Distribution: Developer ID, separate release repo, Sparkle
+The owner will get a paid Apple Developer membership, wanted users to be told of a new version automatically, and asked about possibly becoming paid in future. Decision: Developer ID + notarization, `scripts/release.sh` running on the owner's Mac, a separate public `Copia-releases` repo for the zip and appcast (updates keep working even if the code repo is private), and updates through Sparkle. An update-check exception was added to the "never goes on the network" principle; clipboard content is still never sent. See [[distribution-and-updates]], [[distribution]], [[local-only-data]].
 
-## [2026-12-20] is | README'ye kurulum bölümü
-README yalnızca kaynaktan derlemeyi anlatıyordu; sahip, insanların uygulamayı nasıl kuracağını göremedi. Özelliklerin altına "Installation" eklendi: `Copia-releases`'tan son sürümü indirme, Applications'a sürükleme, Erişilebilirlik izni ve otomatik güncelleme. Bkz. [[dagitim]].
+## [2026-12-20] work | Unit tests and Sparkle added
+The `CopiaTests` target was added (39 tests: migration, record store, search, backup encryption, escrow, thumbnails); during tests the app sets nothing up and files go to a temporary home folder, and it was checked that the real data did not change. The Sparkle package, Hardened Runtime, an update section in Settings and "Check for Updates…" in the menu were added; update checking is off until the signing key is entered. The first release is waiting for the owner's certificate and key setup. See [[distribution]].
+
+## [2026-12-20] work | Release setup and privacy fixes
+The privacy audit found no blockers; its suggestions were applied: the script rejects a release without a public key, release notes are written into the appcast (the update window loads no web page), Sparkle's system profile sending is off, and the keychain is neither read nor written during tests. The owner is an individual developer; the script uses Apple's cloud Developer ID certificate. The owner set up the `copia-notary` notarization profile and the Sparkle signing key, and the public key was written into the project. See [[distribution]].
+
+## [2026-12-20] work | First release 1.0.0 published
+The public `Copia-releases` repo and GitHub Pages were opened; `scripts/release.sh 1.0.0` built the app, signed it with the cloud Developer ID certificate, Apple notarization accepted it, the zip and appcast were published, and the `v1.0.0` tag was pushed. After a backup was taken, the signed release was installed on the owner's Mac; the owner tried pasting, opening a locked card with Touch ID, and "Check for Updates…", and all three worked. Two old Copia copies showing up in Spotlight were moved to the trash. See [[distribution]], [[distribution-and-updates]].
+
+## [2026-12-20] work | Installation section in the README
+The README only explained building from source; the owner could not see how people would install the app. An "Installation" section was added under the features: downloading the latest release from `Copia-releases`, dragging it to Applications, Accessibility permission and automatic updates. See [[distribution]].
+
+## [2026-12-20] decision | The whole repository is now English
+The owner asked that nothing in the project stay Turkish and that file names be English from now on. The wiki, the skills and agents under `.claude/`, the pre-commit hook messages and `CLAUDE.md` were translated, and every Turkish file and folder name was renamed with `git mv` (`kararlar/` → `decisions/`, `konular/` → `topics/`, `durum.md` → `status.md`, skills such as `build-and-try`); links and frontmatter keys followed. Test data that exercises Turkish characters stays. See [[english-only]], [[english-code-language]], [[wiki-obsidian]].

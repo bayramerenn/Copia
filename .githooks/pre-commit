@@ -8,12 +8,12 @@ outside_wiki=$(printf '%s\n' "$staged" | grep -v '^wiki/' | grep -v '^\.obsidian
 [ -z "$outside_wiki" ] && exit 0
 
 missing=""
-for page in wiki/log.md wiki/durum.md; do
+for page in wiki/log.md wiki/status.md; do
   printf '%s\n' "$staged" | grep -qx "$page" || missing="$missing $page"
 done
 
 if [ -n "$missing" ]; then
-  echo "Commit durduruldu: wiki güncellenmemiş:$missing"
-  echo "Commit öncesi wiki'yi besle (CLAUDE.md > 'Before every commit'): log.md'ye kayıt ekle, durum.md'yi güncelle."
+  echo "Commit stopped: the wiki was not updated:$missing"
+  echo "Feed the wiki before committing (CLAUDE.md > 'Before every commit'): add an entry to log.md and update status.md."
   exit 1
 fi

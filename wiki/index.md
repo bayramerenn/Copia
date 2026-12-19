@@ -1,68 +1,69 @@
 ---
-amac: Wiki'nin haritası. Her sayfa burada tek satırlık özetiyle listelenir; Claude bir şey ararken önce bu sayfayı okur.
-tur: indeks
-guncelleme: 2026-12-20
+purpose: The map of the wiki. Every page is listed here with a one-line summary; when Claude looks for something it reads this page first.
+type: index
+updated: 2026-12-20
 ---
 
 # Copia wiki
 
-Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nerede kaldık. Wiki'yi Claude yazar ve günceller, sen okursun. Aklına gelenleri [[gelen-kutusu]] sayfasına yazarsan Claude onları sonraki çalışmada wiki'ye işler.
+Copia's shared memory: what we did, why we did it, what our rules are, where we left off. Claude writes and updates the wiki, the owner reads it. If the owner writes thoughts on the [[inbox]] page, Claude works them into the wiki in the next session.
 
-Çalışma kuralları [[CLAUDE|CLAUDE.md]] dosyasında (İngilizce). Depo herkese açık; wiki'ye gizli bilgi yazılmaz.
+The working rules are in [[CLAUDE|CLAUDE.md]] (in English). The repository is public; no secret information is written to the wiki.
 
-## Başlangıç
+## Start
 
-- [[durum]]: Nerede kaldık, sırada ne var.
-- [[log]]: Kronolojik kayıt. Yeni kayıtlar en alta eklenir, eskiler değiştirilmez.
-- [[acik-sorular]]: Senin karar vermeni bekleyen konular ve koddaki riskler.
-- [[gelen-kutusu]]: Senin notların. Claude okuyup işler.
+- [[status]]: Where we are, what is next.
+- [[log]]: Chronological record. New entries are added at the bottom, old ones are not changed.
+- [[open-questions]]: Topics waiting for the owner's decision and risks in the code.
+- [[inbox]]: The owner's notes. Claude reads and processes them.
 
-## Konular
+## Topics
 
-- [[urun]]: Copia nedir, kimin için, hangi ilkelerden taviz verilmez.
-- [[mimari]]: Bileşenler, `AppDelegate`'teki bağlama, kopyalamadan yapıştırmaya veri akışı.
-- [[pano-yakalama]]: Pano yoklaması, kendi yazdığımız içeriği atlama, tür önceliği, gizli içerik ve yok sayılan uygulamalar.
-- [[panel-ve-yapistirma]]: Odak çalmayan panel, önceki uygulamaya ⌘V, izin yokken yalnızca kopyalama, klavye, arama ve kartlar.
-- [[ayarlar-ve-kisayollar]]: Ayar grupları, genel kısayol, "⌘C yalnızca panel açıkken" kuralı, girişte başlatma.
-- [[depolama-ve-arama]]: SQLite/GRDB, yalnızca yeni migration ekleme, tekilleştirme, FTS5 araması, saklama temizliği, blob dosyaları.
-- [[panolar]]: Panoların modeli, renkler, sürükle-bırak, güvenli panolar, temizlikle ilişkisi.
-- [[kilitli-ogeler]]: Secure Enclave ile şifreleme, Touch ID, oturum süresi, mühürlü dosyalar, uygulama kilidi.
-- [[yedekleme]]: Parolayla şifrelenmiş iCloud yedeği, ne zaman alındığı, geri yükleme.
-- [[gizlilik]]: Yalnızca yerel çalışma, asla saklanmaması ve loglanmaması gerekenler, bozulmaması gereken kurallar.
-- [[uzak-masaustu]]: AnyDesk gibi uzak masaüstü oturumlarında Copia içeriğini karşı taraftan gizleme; bilinenler ve önlemler.
-- [[dagitim]]: Yayın yolu, sahibin bir kerelik kurulum işleri, ileride ücretli olursa izlenecek yol.
-- [[skiller-ve-ajanlar]]: Tekrar eden işler için skill'ler ve ajanlar; hangisi ne zaman.
+- [[product]]: What Copia is, who it is for, which principles are not compromised.
+- [[architecture]]: Components, the wiring in `AppDelegate`, the data flow from copying to pasting.
+- [[clipboard-capture]]: Clipboard polling, skipping content we wrote ourselves, type priority, concealed content and ignored apps.
+- [[panel-and-pasting]]: The non-focus-stealing panel, ⌘V into the previous app, copy-only without permission, keyboard, search and cards.
+- [[settings-and-shortcuts]]: Setting groups, the global shortcut, the "⌘C only while the panel is open" rule, launch at login.
+- [[storage-and-search]]: SQLite/GRDB, only adding new migrations, deduplication, FTS5 search, retention cleanup, blob files.
+- [[boards]]: The model of boards, colors, drag and drop, secure boards, relation to cleanup.
+- [[locked-items]]: Encryption with the Secure Enclave, Touch ID, session duration, sealed files, app lock.
+- [[backup]]: Password-encrypted iCloud backup, when it is taken, restore.
+- [[privacy]]: Local-only operation, what must never be stored or logged, rules that must not be broken.
+- [[remote-desktop]]: Hiding Copia's content from the other side in remote desktop sessions such as AnyDesk; what is known and the precautions.
+- [[distribution]]: The release path, the owner's one-time setup jobs, the path to follow if it ever becomes paid.
+- [[skills-and-agents]]: Skills and agents for recurring jobs; which one when.
 
-## Kararlar
+## Decisions
 
-| Karar | Tarih | Özet |
+| Decision | Date | Summary |
 | --- | --- | --- |
-| [[teknoloji-yigini]] | 2026-07-11 | Swift, AppKit+SwiftUI, GRDB, KeyboardShortcuts, Defaults, macOS 14; DI konteyneri yok. |
-| [[sandbox-kapali]] | 2026-07-11 | Sentetik ⌘V ve Erişilebilirlik için App Sandbox kapalı; Mac App Store yolu pratikte kapanıyor. |
-| [[changecount-yoklama]] | 2026-07-11 | Pano bildirimi olmadığı için `changeCount` 0,4 sn'de bir yoklanıyor. |
-| [[odak-calmayan-panel]] | 2026-07-11 | Panel odak çalmayan bir `NSPanel`; yapıştırma için önceki uygulama saklanıyor. |
-| [[yalnizca-yerel-veri]] | 2026-07-11 | Tüm veri Mac'te kalıyor; ağ, hesap, telemetri, senkronizasyon yok. |
-| [[fts5-arama]] | 2026-07-11 | FTS5 ile önek araması; indekslenemeyen sorgularda LIKE yedeği (2026-12-16). |
-| [[blob-deposu]] | 2026-07-11 | Görseller ve zengin metin veritabanında değil `blobs/` klasöründe; görseller PNG'ye çevriliyor. |
-| [[acik-kaynak-copia]] | 2026-07-11 | Ad Paste'ten Copia'ya döndü, MIT lisansıyla açık kaynağa hazırlandı. |
-| [[ingilizce-kod-dili]] | 2026-07-11 | Kod yorumları ve depo belgeleri İngilizce; her öğeye `///` doküman yorumu zorunlu. |
-| [[menu-cubugu-ajani]] | 2026-07-11 | Dock simgesi yok, menü çubuğunda yaşıyor; yeniden açınca panel gösteriliyor. |
-| [[sonsuz-gecmis]] | 2026-12-16 | Saklama süresinin varsayılanı bir aydan "sonsuz"a çevrildi. |
-| [[touch-id-kilit]] | 2026-12-16 | Kilitli öğeler Secure Enclave anahtarıyla şifreleniyor, Touch ID ile açılıyor; güvenli panolar ve uygulama kilidi. |
-| [[finder-yapistirma-yok]] | 2026-12-16 | Hedef Finder ise ⌘V gönderilmiyor, öğe yalnızca kopyalanıyor. |
-| [[pano-ogeleri-korunur]] | 2026-12-16 | Panolardaki öğeler temizlikte silinmiyor; kart başlıkları şifrelenmiyor. |
-| [[pano-siralama]] | 2026-12-17 | Pano çipleri sürüklenerek sıralanır; sıra veritabanında, Clipboard History sabit. |
-| [[wiki-obsidian]] | 2026-12-17 | Proje hafızası Obsidian'da, LLM Wiki düzeniyle, Türkçe tutulur. |
-| [[sifreli-icloud-yedek]] | 2026-12-17 | Pano ve kartlar yedek parolasıyla şifrelenip iCloud Drive'a yedekleniyor; en fazla 6 saatte bir; son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. |
-| [[kendi-ayarlar-penceresi]] | 2026-12-17 | Ayarlar penceresini SwiftUI sahnesi değil Copia açıyor; o anki masaüstü alanında ve önde açılıyor. |
-| [[uygulama-ikonu]] | 2026-12-20 | İkon: koyu zeminde metal kartlardan bir "C"; mor ve pastel geçişler bilerek elendi. |
-| [[dagitim-ve-guncelleme]] | 2026-12-20 | Developer ID + notarization; sürümler ayrı public release reposunda; Sparkle ile uygulama içi güncelleme; yerel yayın script'i. |
+| [[tech-stack]] | 2026-07-11 | Swift, AppKit+SwiftUI, GRDB, KeyboardShortcuts, Defaults, macOS 14; no DI container. |
+| [[sandbox-disabled]] | 2026-07-11 | App Sandbox is off for synthetic ⌘V and Accessibility; the Mac App Store path is practically closed. |
+| [[changecount-polling]] | 2026-07-11 | Since there is no clipboard notification, `changeCount` is polled every 0.4 s. |
+| [[non-activating-panel]] | 2026-07-11 | The panel is a non-focus-stealing `NSPanel`; the previous app is stored for pasting. |
+| [[local-only-data]] | 2026-07-11 | All data stays on the Mac; no network, account, telemetry or sync. |
+| [[fts5-search]] | 2026-07-11 | Prefix search with FTS5; LIKE fallback for queries that cannot be indexed (2026-12-16). |
+| [[blob-store]] | 2026-07-11 | Images and rich text are in the `blobs/` folder, not in the database; images are converted to PNG. |
+| [[open-source-copia]] | 2026-07-11 | The name went from Paste back to Copia, prepared for open source under the MIT license. |
+| [[english-code-language]] | 2026-07-11 | Code comments and repository documents are in English; a `///` doc comment is mandatory on every element. |
+| [[menu-bar-agent]] | 2026-07-11 | No Dock icon, lives in the menu bar; the panel is shown when reopened. |
+| [[unlimited-history]] | 2026-12-16 | The default retention period was changed from one month to "unlimited". |
+| [[touch-id-lock]] | 2026-12-16 | Locked items are encrypted with a Secure Enclave key and opened with Touch ID; secure boards and app lock. |
+| [[no-paste-into-finder]] | 2026-12-16 | If the target is Finder, ⌘V is not sent, the item is only copied. |
+| [[board-items-kept]] | 2026-12-16 | Items on boards are not deleted by cleanup; card titles are not encrypted. |
+| [[board-ordering]] | 2026-12-17 | Board chips are ordered by dragging; the order is in the database, Clipboard History is fixed. |
+| [[wiki-obsidian]] | 2026-12-17 | The project memory is in Obsidian, with the LLM Wiki layout; written in English since 2026-12-20 (see [[english-only]]). |
+| [[encrypted-icloud-backup]] | 2026-12-17 | Clipboard and cards are encrypted with a backup password and backed up to iCloud Drive; at most every 6 hours; the last 24 hours in full, older ones kept as one backup per day for 7 days. |
+| [[own-settings-window]] | 2026-12-17 | Copia opens the Settings window itself, not a SwiftUI scene; it opens in the current desktop space and in front. |
+| [[app-icon]] | 2026-12-20 | Icon: a "C" made of metal cards on a dark background; purple and pastel gradients were deliberately rejected. |
+| [[distribution-and-updates]] | 2026-12-20 | Developer ID + notarization; releases in a separate public release repo; in-app updating with Sparkle; local release script. |
+| [[english-only]] | 2026-12-20 | The whole repository, the wiki included, is in English; file names are English too. |
 
-## Ham kaynaklar
+## Raw sources
 
-Bu dosyalar asıl kaynaktır. Wiki onları özetler ama yerlerini almaz. Çelişki çıkarsa ham kaynak doğrudur ve wiki düzeltilir.
+These files are the real source. The wiki summarizes them but does not replace them. If a contradiction appears, the raw source is right and the wiki is fixed.
 
-- [[README]]: Özellikler, kısayollar, kurulum.
-- [[CONTRIBUTING]]: Katkı kuralları ve klasör düzeni.
-- [[CLAUDE|CLAUDE.md]]: Mimari ve çalışma kuralları.
-- Kod: `Copia/` (migration'lar `Copia/Storage/Database.swift` içinde). Obsidian'da görünmez; wiki sayfaları dosya yollarını yazar.
+- [[README]]: Features, shortcuts, installation.
+- [[CONTRIBUTING]]: Contribution rules and folder layout.
+- [[CLAUDE|CLAUDE.md]]: Architecture and working rules.
+- Code: `Copia/` (migrations are in `Copia/Storage/Database.swift`). Not visible in Obsidian; wiki pages write out the file paths.

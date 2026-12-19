@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-A native clipboard manager for macOS (a Paste-style app). It runs as a menu bar agent (no Dock icon); the global shortcut ⌘⇧V opens a floating panel. All code comments and repository documentation (README, CONTRIBUTING, this file) are in English. The one exception is the project wiki under `wiki/`, which is written in Turkish for the project owner (see "Wiki: the project's memory" below). Talk to the owner in Turkish.
+A native clipboard manager for macOS (a Paste-style app). It runs as a menu bar agent (no Dock icon); the global shortcut ⌘⇧V opens a floating panel. Everything in the repository is in English: code, comments, documentation (README, CONTRIBUTING, this file), the project wiki under `wiki/`, skills and agents under `.claude/`, commit messages, and every file and folder name. Do not add Turkish text or Turkish file names anywhere. The only exception is test data that deliberately exercises Turkish characters (e.g. in `CopiaTests/`). Chat with the owner in Turkish; what you write into files stays English.
 
 ## Building and Running
 
@@ -19,7 +19,7 @@ xcodebuild -project Copia.xcodeproj -scheme Copia -configuration Debug build
 xcodebuild -project Copia.xcodeproj -scheme Copia -destination 'platform=macOS' test
 ```
 
-Releases are built, signed with Developer ID, notarized and published by `scripts/release.sh` on the owner's Mac (see `wiki/konular/dagitim.md`). In-app updates use Sparkle (`Copia/Support/UpdateController.swift`); the appcast lives in the public `Copia-releases` repository. Update checks stay off in builds without `SPARKLE_PUBLIC_ED_KEY`.
+Releases are built, signed with Developer ID, notarized and published by `scripts/release.sh` on the owner's Mac (see `wiki/topics/distribution.md`). In-app updates use Sparkle (`Copia/Support/UpdateController.swift`); the appcast lives in the public `Copia-releases` repository. Update checks stay off in builds without `SPARKLE_PUBLIC_ED_KEY`.
 
 The normal development flow is opening `Copia.xcodeproj` in Xcode and hitting ⌘R. Auto-paste (synthesizing Cmd+V) requires Accessibility permission; for this reason the App Sandbox is disabled (`ENABLE_APP_SANDBOX = NO`) — do not enable it. Deployment target: macOS 14.0.
 
@@ -59,58 +59,58 @@ The wiki is the project's single memory. Project knowledge goes here, not into C
 
 Current state and the wiki map:
 
-@wiki/durum.md
+@wiki/status.md
 @wiki/index.md
 
 ### At the start of a session
 
-1. Read `wiki/gelen-kutusu.md`. If the owner left a note, work it into the relevant pages, delete the processed item and record it in `log.md`.
+1. Read `wiki/inbox.md`. If the owner left a note, work it into the relevant pages, delete the processed item and record it in `log.md`.
 2. When you need information, find the page via `wiki/index.md` first; go to the raw source if the page is not enough.
 3. Recent events: `grep "^## \[" wiki/log.md | tail -5`
-4. In the first session of the day, run the `gunluk-kontrol` skill and give the owner the summary.
+4. In the first session of the day, run the `daily-check` skill and give the owner the summary.
 
-Skills and agents for recurring work live under `.claude/`; which one to use when is on `wiki/konular/skiller-ve-ajanlar.md`.
+Skills and agents for recurring work live under `.claude/`; which one to use when is on `wiki/topics/skills-and-agents.md`.
 
 ### Before every commit: feed the wiki
 
 Everything the commit changes is recorded in the wiki before committing:
 
-1. **`wiki/log.md`:** append an entry at the bottom. Format: `## [YYYY-MM-DD] type | short title`. Types: `karar`, `is`, `arastirma`, `test`, `wiki`, `duzeltme`. Then two to four sentences: what happened, why, and `[[links]]` to the related pages. Old entries are never edited.
-2. **`wiki/durum.md`:** update "Bitenler" and "Sırada".
-3. **Topic pages:** update the page describing the changed behavior (e.g. a capture change → `konular/pano-yakalama.md`).
-4. **New decision:** open a page under `wiki/kararlar/` and add it to the table in `index.md`. If it replaces an older decision, set the old page's `durum` to `degisti` and link to the new one; never delete the old page.
-5. **Open questions:** remove answered questions from `acik-sorular.md`, add new ones.
-6. Refresh the `guncelleme` date of every page you touched.
+1. **`wiki/log.md`:** append an entry at the bottom. Format: `## [YYYY-MM-DD] type | short title`. Types: `decision`, `work`, `research`, `test`, `wiki`, `fix`. Then two to four sentences: what happened, why, and `[[links]]` to the related pages. Old entries are never edited.
+2. **`wiki/status.md`:** update "Done" and "Next".
+3. **Topic pages:** update the page describing the changed behavior (e.g. a capture change → `topics/clipboard-capture.md`).
+4. **New decision:** open a page under `wiki/decisions/` and add it to the table in `index.md`. If it replaces an older decision, set the old page's `status` to `superseded` and link to the new one; never delete the old page.
+5. **Open questions:** remove answered questions from `open-questions.md`, add new ones.
+6. Refresh the `updated` date of every page you touched.
 
-`.githooks/pre-commit` enforces this: if a file outside `wiki/` is staged and `wiki/log.md` or `wiki/durum.md` is not, the commit stops. Topic and decision pages are not checked by the hook; keeping them current is still your job. The hook is enabled per clone with `git config core.hooksPath .githooks`. Skip it (`--no-verify`) only when the owner explicitly asks. `.gitattributes` merges `wiki/log.md` with `merge=union`, so parallel worktrees appending to the log never conflict.
+`.githooks/pre-commit` enforces this: if a file outside `wiki/` is staged and `wiki/log.md` or `wiki/status.md` is not, the commit stops. Topic and decision pages are not checked by the hook; keeping them current is still your job. The hook is enabled per clone with `git config core.hooksPath .githooks`. Skip it (`--no-verify`) only when the owner explicitly asks. `.gitattributes` merges `wiki/log.md` with `merge=union`, so parallel worktrees appending to the log never conflict.
 
 ### Page rules
 
-- **Language:** Turkish, plain and short. Explain a technical term once when needed.
-- **File names:** lowercase, no Turkish characters, words separated by hyphens (`pano-yakalama.md`). The page title (`# ...`) uses Turkish characters.
+- **Language:** English, plain and short. Explain a technical term once when needed.
+- **File names:** English, lowercase, words separated by hyphens (`clipboard-capture.md`).
 - **Frontmatter:** every page starts with:
 
   ```yaml
   ---
-  amac: One sentence saying what this page is for.
-  tur: karar | konu | durum | indeks | gunluk | sorular | gelen-kutusu
-  durum: aktif | degisti | iptal   # decisions only
-  tarih: YYYY-MM-DD                # decisions only: decision day
-  kaynaklar: ["[[CLAUDE|CLAUDE.md]]"] # raw sources this page relies on
-  guncelleme: YYYY-MM-DD
+  purpose: One sentence saying what this page is for.
+  type: decision | topic | status | index | log | questions | inbox
+  status: active | superseded | cancelled   # decisions only
+  date: YYYY-MM-DD                          # decisions only: decision day
+  sources: ["[[CLAUDE|CLAUDE.md]]"]         # raw sources this page relies on
+  updated: YYYY-MM-DD
   ---
   ```
 
-- **Decision page layout:** Karar, Neden, Elenen seçenekler, İlgili sayfalar.
-- **Links:** wiki pages link with Obsidian links: `[[pano-yakalama]]`. Raw markdown sources by path: `[[README]]`. Code files are not visible in Obsidian, so their paths are written in backticks: `` `Copia/Clipboard/Paster.swift` ``.
+- **Decision page layout:** Decision, Why, Rejected options, Related pages.
+- **Links:** wiki pages link with Obsidian links: `[[clipboard-capture]]`. Raw markdown sources by path: `[[README]]`. Code files are not visible in Obsidian, so their paths are written in backticks: `` `Copia/Clipboard/Paster.swift` ``.
 - **No orphans:** every new page is linked from `index.md` and at least one related page.
-- **Folders:** only `kararlar/` and `konular/`. Ask the owner before adding a folder.
+- **Folders:** only `decisions/` and `topics/`. Ask the owner before adding a folder.
 - **Secrets:** no keys, passwords, clipboard contents or personal data in the wiki.
 
 ### Wiki maintenance
 
-When the owner asks, or at the end of a large piece of work, run `/wiki-bakim`: contradictions, stale facts, orphan pages and broken links are checked and fixed.
+When the owner asks, or at the end of a large piece of work, run `/wiki-maintenance`: contradictions, stale facts, orphan pages and broken links are checked and fixed.
 
 ### Keep valuable answers
 
-If an answer has lasting value (research, comparison, explanation), it must not get lost in the chat: save it as a page under `konular/` and record it in `log.md`.
+If an answer has lasting value (research, comparison, explanation), it must not get lost in the chat: save it as a page under `topics/` and record it in `log.md`.

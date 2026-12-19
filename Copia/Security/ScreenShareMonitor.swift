@@ -6,7 +6,7 @@ import Observation
 /// clipboard contents from a remote viewer.
 ///
 /// macOS has no public API that reports screen capture, so two signals are polled
-/// once a second (see `wiki/konular/uzak-masaustu.md`):
+/// once a second (see `wiki/topics/remote-desktop.md`):
 /// - SkyLight's private `SLSIsScreenWatcherPresent`, which turns on while any app
 ///   streams the screen (AnyDesk, screen sharing, recorders). Looked up at run
 ///   time, so a future macOS without it only loses this signal.
