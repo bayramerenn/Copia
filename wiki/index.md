@@ -1,7 +1,7 @@
 ---
 amac: Wiki'nin haritası. Her sayfa burada tek satırlık özetiyle listelenir; Claude bir şey ararken önce bu sayfayı okur.
 tur: indeks
-guncelleme: 2026-12-17
+guncelleme: 2026-12-20
 ---
 
 # Copia wiki
@@ -54,6 +54,7 @@ Copia'nın ortak hafızası: ne yaptık, neden yaptık, kurallarımız ne, nered
 | [[wiki-obsidian]] | 2026-12-17 | Proje hafızası Obsidian'da, LLM Wiki düzeniyle, Türkçe tutulur. |
 | [[sifreli-icloud-yedek]] | 2026-12-17 | Pano ve kartlar yedek parolasıyla şifrelenip iCloud Drive'a yedekleniyor; en fazla 6 saatte bir; son 24 saat tam, öncesi günde bir yedek olarak 7 gün tutuluyor. |
 | [[kendi-ayarlar-penceresi]] | 2026-12-17 | Ayarlar penceresini SwiftUI sahnesi değil Copia açıyor; o anki masaüstü alanında ve önde açılıyor. |
+| [[uygulama-ikonu]] | 2026-12-20 | İkon: koyu zeminde metal kartlardan bir "C"; mor ve pastel geçişler bilerek elendi. |
 
 ## Ham kaynaklar
 

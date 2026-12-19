@@ -134,3 +134,5 @@ README'ye eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, p
 
 ## [2026-12-20] is | İkon setindeki kopya dosyalar kaldırıldı
 `AppIcon.appiconset` içinde `icon_32 1.png`, `icon_256 1.png`, `icon_512 1.png` adlı üç dosya asıllarıyla birebir aynıydı ve `Contents.json` 32, 256 ve 512 puntoluk 1x boyutlar için bunları gösteriyordu. JSON asıl dosyalara yönlendirildi, kopyalar silindi; derleme ikonu sorunsuz üretti. Bkz. [[durum]].
+## [2026-12-20] karar | Yeni uygulama ikonu
+Sahip mor ve pastel geçişli yapay zekâ çıktılarını istemedi; Claude'un beş renk önerisinden sonra Gemini'de ürettiği siyah zemin ve metal kartlardan "C" tasarımını seçti. Claude gri zemini maskeyle kesti, ikonu 1024'lük tuvalde 824 piksellik gövdeye yerleştirdi, on boyutu yeniden üretti ve eski " 1" kopyalarını sildi; uygulama derlendi, paketteki ikon kontrol edildi. Bkz. [[uygulama-ikonu]], [[durum]].

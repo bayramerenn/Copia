@@ -41,6 +41,7 @@ guncelleme: 2026-12-20
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - README ve CONTRIBUTING güncellendi: eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, ekran paylaşımı gizliliği, `Security` ve `Backup` klasörleri, katkı kuralları (2026-12-20).
 - Uygulama ikon setindeki " 1" ile biten üç kopya PNG kaldırıldı; ikon seti artık asıl dosyaları kullanıyor (2026-12-20).
+- Yeni uygulama ikonu: koyu zeminde metal kartlardan bir "C"; ikon seti baştan üretildi (2026-12-20). [[uygulama-ikonu]]
 - Açık kaynak hazırlığı: ad değişikliği, İngilizce kod, README, CONTRIBUTING, MIT. [[acik-kaynak-copia]], [[ingilizce-kod-dili]]
 
 ## Sırada
