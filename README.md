@@ -19,16 +19,25 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 - **Local-only** — everything stays on your Mac in a local SQLite database. No accounts, no telemetry, and nothing you copy ever leaves your Mac. The only network access is the update check, which downloads the list of new versions (you choose whether it runs automatically, and can turn it off in Settings). The optional backup file is written to your iCloud Drive folder and synced by macOS.
 - **Updates** — Copia can update itself; updates are signed and verified before they are installed.
 
+## Installation
+
+1. Download **Copia-x.y.z.zip** from the [latest release](https://github.com/bayramerenn/Copia-releases/releases/latest).
+2. Open the zip and drag **Copia.app** into your **Applications** folder.
+3. Open Copia. It is signed and notarized by Apple, so it opens without a security warning. Copia lives in the menu bar (no Dock icon); press **⌘⇧V** to open the panel.
+4. To paste straight into other apps, allow Copia under **System Settings → Privacy & Security → Accessibility** (see [below](#accessibility-permission-required-for-auto-paste)).
+
+Copia updates itself: on its second launch it asks whether to check for updates automatically, and you can also choose **Check for Updates…** from the menu bar icon's right-click menu or in Settings.
+
 ## Requirements
 
 - macOS 14.0 or later
-- Xcode 16+ to build from source
+- Xcode 16+ to build from source (only needed for development)
 
 ## Building
 
 1. Open `Copia.xcodeproj` in Xcode.
 2. Wait for Swift Package Manager to resolve dependencies ([GRDB.swift](https://github.com/groue/GRDB.swift), [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), [Defaults](https://github.com/sindresorhus/Defaults), [Sparkle](https://github.com/sparkle-project/Sparkle)).
-3. Run (⌘R). The app appears as a clipboard icon in the menu bar.
+3. Run (⌘R). The app appears as an icon in the menu bar.
 
 Or from the command line:
 

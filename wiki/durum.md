@@ -40,6 +40,7 @@ guncelleme: 2026-12-20
 - Panelde fare tekerleğiyle kartlar yana kayıyor; Logitech'in yumuşak kaydırmasında da çalışıyor (2026-12-19, sahip denedi). [[panel-ve-yapistirma]]
 - Yedek artık en fazla 6 saatte bir alınıyor; son 24 saatin yedekleri tam, öncesi günde bir yedek olarak 7 gün tutuluyor (2026-12-18). [[yedekleme]]
 - README ve CONTRIBUTING güncellendi: eksik kısayollar (⌘L, ⌘R, ⌘,), sonsuz geçmiş varsayılanı, ekran paylaşımı gizliliği, `Security` ve `Backup` klasörleri, katkı kuralları (2026-12-20).
+- README'ye kurulum bölümü eklendi: son sürümü indirip Applications'a sürüklemek, Erişilebilirlik izni, kendini güncelleme (2026-12-20).
 - **1.0.0 yayımlandı** (2026-12-20): Developer ID imzalı, notarize edilmiş; `Copia-releases` reposunda indirilebiliyor, appcast canlı. Sahibin Mac'ine kuruldu; yapıştırma, Touch ID ile kilitli kart ve "Check for Updates…" çalıştı (sahip denedi). [[dagitim]]
 - Birim testleri eklendi: migration, kayıt deposu, arama, yedek şifrelemesi, escrow, küçük resimler; 39 test, gerçek veriye dokunmadan (2026-12-20). [[dagitim]]
 - Dağıtım altyapısı: Developer ID imzası ve notarization için yayın script'i, Hardened Runtime, Sparkle ile uygulama içi güncelleme (anahtar girilene kadar kapalı), ayrı public release reposu kararı (2026-12-20). [[dagitim-ve-guncelleme]]

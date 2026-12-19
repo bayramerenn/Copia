@@ -151,3 +151,6 @@ Gizlilik denetimi engel bulmadı; önerileri uygulandı: script açık anahtarı
 
 ## [2026-12-20] is | İlk sürüm 1.0.0 yayımlandı
 Public `Copia-releases` reposu ve GitHub Pages açıldı; `scripts/release.sh 1.0.0` uygulamayı derledi, bulut Developer ID sertifikasıyla imzaladı, Apple notarization'ı kabul etti, zip ve appcast yayımlandı, `v1.0.0` etiketi pushlandı. Yedek alındıktan sonra imzalı sürüm sahibin Mac'ine kuruldu; sahip yapıştırmayı, kilitli kartı Touch ID ile açmayı ve "Check for Updates…" denedi, üçü de çalıştı. Spotlight'ta görünen iki eski Copia kopyası çöp kutusuna taşındı. Bkz. [[dagitim]], [[dagitim-ve-guncelleme]].
+
+## [2026-12-20] is | README'ye kurulum bölümü
+README yalnızca kaynaktan derlemeyi anlatıyordu; sahip, insanların uygulamayı nasıl kuracağını göremedi. Özelliklerin altına "Installation" eklendi: `Copia-releases`'tan son sürümü indirme, Applications'a sürükleme, Erişilebilirlik izni ve otomatik güncelleme. Bkz. [[dagitim]].
