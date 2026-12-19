@@ -511,8 +511,9 @@ extension ClipRepository {
     /// - Parameters:
     ///   - itemId: The identifier of the item to lock.
     ///   - vault: The vault used for encryption.
-    /// - Throws: A vault or database error if the item cannot be locked; the item is
-    ///   left unchanged in that case.
+    /// - Throws: A vault or database error, or a file error if the item's blob exists
+    ///   but cannot be read, if the item cannot be locked; the item is left
+    ///   unchanged in that case.
     func lock(itemId: String, vault: SecureVault) throws {
         guard let item = try queue.read({ try ClipItem.fetchOne($0, key: itemId) }),
               !item.isLocked else { return }
@@ -522,7 +523,13 @@ extension ClipRepository {
                                     previewText: item.previewText,
                                     blobExtension: blobURL?.pathExtension)
         let secret = try vault.seal(JSONEncoder().encode(payload))
-        let blobData = blobURL.flatMap { try? Data(contentsOf: $0) }
+        // A blob that exists but cannot be read must stop the lock: carrying on would
+        // delete the plaintext blob below without a sealed copy, losing the content.
+        // A blob file that is already gone has nothing left to lose.
+        var blobData: Data?
+        if let blobURL, FileManager.default.fileExists(atPath: blobURL.path) {
+            blobData = try Data(contentsOf: blobURL)
+        }
         var sealedBlobPath: String?
         if let blobData {
             sealedBlobPath = try BlobStore().save(vault.seal(blobData), fileExtension: "sealed")

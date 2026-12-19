@@ -29,7 +29,7 @@ Hassas bir öğe ⌘L ile ya da güvenli bir panoya bırakılarak kilitlenir. Ki
 
 - Metin ve önizleme tek bir şifreli paket olarak `secret` sütununa yazılır.
 - Düz metin sütunları **boşaltılır**; bu, öğeyi FTS indeksinden de çıkarır.
-- Blob dosyası şifrelenip `.sealed` uzantılı yeni dosyaya yazılır, düz blob silinir.
+- Blob dosyası şifrelenip `.sealed` uzantılı yeni dosyaya yazılır, düz blob silinir. Blob dosyası var ama okunamıyorsa kilitleme hata verir ve hiçbir şey silinmez (2026-12-19'a kadar hata yutuluyor, resim mühürlenmeden siliniyordu).
 - `contentHash` rastgele bir değerle değiştirilir.
 - Yedek parolası belirlenmişse içeriğin ikinci bir şifreli kopyası (`escrow`) yedek anahtarına mühürlenir; yedekler kartı Touch ID'siz taşıyabilsin diye ([[yedekleme]]).
 - **Başlık şifrelenmez** ve aranabilir kalır. Başlığa sır yazılmamalı.
