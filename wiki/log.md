@@ -116,3 +116,6 @@ Copia ilk açılışta kendini sormadan giriş öğesi yapıyordu. Sahip "ilk a�
 
 ## [2026-12-20] duzeltme | Test kopyası giriş öğeleri listesinde kaldı
 İlk açılış testinden kalan test kopyası, sahibin Giriş Öğeleri listesinde ikinci bir "Copia" olarak göründü. Kayıt kapalı ve işaret ettiği dosya silindi; macOS'un kaydı kaldırmasının tek komut yolu tüm uygulamaların izinlerini sıfırladığı için kullanılmadı, sahibe düğmeyi kapatması önerildi. Bundan sonra bu tür testler farklı bir uygulama adıyla derlenecek. Bkz. [[ayarlar-ve-kisayollar]].
+
+## [2026-12-20] duzeltme | Açılış başarısız olunca uyarı ve çıkış
+Açılış hatası yalnızca loglanıyordu; Copia çalışıyor görünüp hiçbir şey kaydetmiyordu. Artık uyarı gösterip kapanıyor. Veri klasörünün yerine dosya konan sahte bir ana klasörde denendi; uygulamanın uyarıyı gösterip beklediği süreç durumundan doğrulandı, ekran görüntüsü alınmadı. Bu testte sahip sık izin isteklerinden rahatsız oldu: her test kopyası ayrı kimlik aldığı için izin yeniden soruluyordu; bundan sonra tek bir sabit test kimliği kullanılacak. Bkz. [[mimari]].

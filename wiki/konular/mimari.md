@@ -2,7 +2,7 @@
 amac: Copia'nın parçalarını, bunların nasıl birbirine bağlandığını ve kopyalamadan yapıştırmaya verinin yolunu tek sayfada gösterir.
 tur: konu
 kaynaklar: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-guncelleme: 2026-12-17
+guncelleme: 2026-12-20
 ---
 
 # Mimari
@@ -68,3 +68,5 @@ SwiftUI Ayarlar ekranı `AppDelegate`'e ulaşamaz. Bu yüzden `Copia/Support/App
 | `Copia/Security/` | Kilitli öğeler, Touch ID oturumu |
 
 **İlgili sayfalar:** [[pano-yakalama]] · [[panel-ve-yapistirma]] · [[ayarlar-ve-kisayollar]] · [[depolama-ve-arama]] · [[kilitli-ogeler]] · [[teknoloji-yigini]] · [[urun]]
+
+**Açılış hatası (2026-12-20):** `applicationDidFinishLaunching` içindeki kurulum başarısız olursa (veritabanı, blob deposu, kasa) Copia hatayı loglar, "Copia could not start" uyarısını veri klasörünün yoluyla gösterir ve kapanır. Önceden yalnızca loglanıyordu; menü çubuğu simgesi görünüyor ama hiçbir şey kaydedilmiyordu.

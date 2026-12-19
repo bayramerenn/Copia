@@ -26,7 +26,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Sets up the database, stores, monitor, hotkey, and status item once the app finishes launching.
     ///
-    /// Enforces a single running instance and logs any startup failure.
+    /// Enforces a single running instance. A startup failure is logged and shown
+    /// to the user, and the app quits instead of running half set up.
     /// - Parameter notification: The launch notification sent by AppKit.
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Single-instance guard: quit if another copy with the same bundle id is running.
@@ -74,7 +75,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startAutoBackup()
         } catch {
             NSLog("Copia: startup error: \(error)")
+            reportStartupFailure(error)
         }
+    }
+
+    /// Tells the user that Copia could not start, then quits.
+    ///
+    /// Without this a failed start only logged the error: the menu bar icon still
+    /// appeared, but nothing was captured and the panel never opened.
+    /// - Parameter error: The error that stopped the start; its description must
+    ///   not contain clipboard content (database and file errors do not).
+    private func reportStartupFailure(_ error: Error) {
+        let dataFolder = try? AppDatabase.supportDirectory()
+        let alert = NSAlert()
+        alert.alertStyle = .critical
+        alert.messageText = "Copia could not start"
+        alert.informativeText = error.localizedDescription
+            + "\n\nYour clipboard history is not being saved. Copia keeps its data in:\n"
+            + (dataFolder?.path ?? "~/Library/Application Support/Copia")
+        alert.addButton(withTitle: "Quit")
+        if dataFolder != nil {
+            alert.addButton(withTitle: "Show Data Folder")
+        }
+        NSApp.activate()
+        if alert.runModal() == .alertSecondButtonReturn, let dataFolder {
+            NSWorkspace.shared.activateFileViewerSelecting([dataFolder])
+        }
+        NSApp.terminate(nil)
     }
 
     /// Opens the panel when the app is launched again while already running

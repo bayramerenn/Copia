@@ -24,7 +24,6 @@ Wiki kurulurken kodu okuyan ajanların gördüğü, henüz düzeltilmemiş nokta
 | Konu | Neden önemli | Nerede |
 | --- | --- | --- |
 | ⌘C kısayolu panel kapalıyken de kayıtlı kalabilir | Ayarlar'da kısayolu sıfırlamak ya da yeniden kaydetmek sistem genelinde ⌘C'yi ele geçirebilir. Kütüphane davranışı doğrulanmadı. | `Copia/UI/SettingsView.swift` |
-| Açılış hatası yalnızca loglanıyor | Uygulama çalışıyor görünür ama panel ve yakalama kurulmamış olur. | `Copia/App/AppDelegate.swift` |
 | Okuma, PNG çevirme ve blob yazma ana thread'de; kaynak uygulama yoklama anındaki ön uygulama | Büyük görselde takılma; yanlış kaynak uygulama adı. | `Copia/Clipboard/ClipboardMonitor.swift` |
 | Saklama süresi `createdAt`'e göre | Sık kullanılan eski öğe de siliniyor. Bilinçli mi? | `Copia/Storage/ClipRepository.swift` (`prune`) |
 | `hash` ve `pngData` doküman yorumları karışmış | Doküman kuralına aykırı (küçük). | `Copia/Clipboard/PasteboardReader.swift` |
