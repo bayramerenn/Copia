@@ -549,8 +549,7 @@ struct PanelView: View {
                                         model.toggleLock(item)
                                     }
                                     .keyboardShortcut("l")
-                                    if !item.isLocked,
-                                       item.kind == .text || item.kind == .rich || item.kind == .url {
+                                    if item.kind == .text || item.kind == .rich || item.kind == .url {
                                         Button("Edit") {
                                             model.beginEdit(item)
                                         }

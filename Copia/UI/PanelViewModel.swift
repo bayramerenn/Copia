@@ -75,6 +75,9 @@ final class PanelViewModel {
     var editingItem: ClipItem?
     /// The working text buffer bound to the editor while editing an item.
     var editingText: String = ""
+    /// The formatting (RTF/HTML) of a revealed locked rich item being edited, kept
+    /// in memory because its blob on disk is encrypted; `nil` otherwise.
+    var editingRichData: Data?
 
     /// Detects remote desktop sessions and screen sharing.
     let screenShare = ScreenShareMonitor()
@@ -113,7 +116,12 @@ final class PanelViewModel {
         lockObserver = NotificationCenter.default.addObserver(
             forName: .securitySessionLocked, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.revealed = [:] }
+            MainActor.assumeIsolated {
+                self?.revealed = [:]
+                // A locked item being edited must not stay on screen once the
+                // session locks (screen lock, sleep, timeout).
+                self?.closeLockedEditor(reason: "The editor was closed because Copia locked. Unsaved changes were not kept.")
+            }
         }
     }
 
@@ -372,6 +380,7 @@ final class PanelViewModel {
     /// the selection to remain valid.
     /// - Parameter item: The item to delete.
     func delete(_ item: ClipItem) {
+        closeEditorIfEditing(item)
         try? repository.delete(item)
         if items.contains(where: { $0.id == item.id }) { totalCount = max(totalCount - 1, 0) }
         items.removeAll { $0.id == item.id }
@@ -389,13 +398,35 @@ final class PanelViewModel {
     // MARK: Editing
 
     /// Opens the editor for text-based items.
+    ///
+    /// A locked item is edited from its decrypted copy: Touch ID is asked first
+    /// unless the session is already unlocked, and the editor opens once the item
+    /// is revealed. Its content stays in memory only.
+    /// - Parameter item: The item to edit.
     func beginEdit(_ item: ClipItem) {
-        guard !item.isLocked else { return }
         // The editor shows the full text, which the privacy view must keep hidden.
         guard !isPrivacyMode else { return }
         guard item.kind == .text || item.kind == .rich || item.kind == .url else { return }
-        editingText = item.textContent ?? ""
-        editingItem = item
+        guard item.isLocked else {
+            editingRichData = nil
+            editingText = item.textContent ?? ""
+            editingItem = item
+            return
+        }
+        if let clip = revealed[item.id] { return openLockedEditor(clip) }
+        Task {
+            guard await authenticate(reason: "edit a locked item"),
+                  let clip = revealed[item.id], !isPrivacyMode else { return }
+            openLockedEditor(clip)
+        }
+    }
+
+    /// Opens the editor on a revealed locked item's decrypted text and formatting.
+    /// - Parameter clip: The revealed item.
+    private func openLockedEditor(_ clip: RevealedClip) {
+        editingRichData = clip.item.kind == .rich ? clip.blobData : nil
+        editingText = clip.item.textContent ?? ""
+        editingItem = clip.item
     }
 
     /// Opens the editor for the currently selected item, if valid.
@@ -411,17 +442,53 @@ final class PanelViewModel {
     ///   as rich text.
     func saveEdit(rtfData: Data? = nil) {
         if let editingItem {
-            try? repository.updateText(itemId: editingItem.id,
-                                       newText: editingText,
-                                       rtfData: rtfData)
+            if editingItem.isLocked {
+                logFailure("edit locked item", userMessage: "The locked item could not be saved. It still has its previous content.") {
+                    try repository.updateLockedText(itemId: editingItem.id, newText: editingText,
+                                                    rtfData: rtfData, vault: vault)
+                }
+                // Show the new content: drop the stale decrypted copy and reveal again.
+                revealed[editingItem.id] = nil
+            } else {
+                try? repository.updateText(itemId: editingItem.id,
+                                           newText: editingText,
+                                           rtfData: rtfData)
+            }
         }
-        editingItem = nil
+        closeEditor()
         reload()
+        revealVisibleLockedItems()
+    }
+
+    /// Closes the editor and forgets the text and formatting it was showing.
+    private func closeEditor() {
+        // Close the window here too: the panel's view that normally reacts to
+        // `editingItem` may be hidden, and the window must not outlive the content.
+        EditorWindowController.shared.dismiss()
+        editingItem = nil
+        editingText = ""
+        editingRichData = nil
     }
 
     /// Closes the editor without saving any changes.
     func cancelEdit() {
-        editingItem = nil
+        closeEditor()
+    }
+
+    /// Closes the editor of a locked item without saving, and tells the user why.
+    /// - Parameter reason: The message shown in the panel.
+    func closeLockedEditor(reason: String) {
+        guard editingItem?.isLocked == true else { return }
+        closeEditor()
+        showError(reason)
+    }
+
+    /// Closes the editor if it shows the given item, whose lock state or existence
+    /// is about to change; the editor's copy would otherwise be stale or, after
+    /// locking, plaintext of a locked item.
+    /// - Parameter item: The item being locked, unlocked or deleted.
+    private func closeEditorIfEditing(_ item: ClipItem) {
+        if editingItem?.id == item.id { closeEditor() }
     }
 
     /// Deletes the currently selected item, if valid.
@@ -474,6 +541,7 @@ final class PanelViewModel {
     /// Touch ID), then reloads.
     /// - Parameter item: The item whose lock state is toggled.
     func toggleLock(_ item: ClipItem) {
+        closeEditorIfEditing(item)
         if !item.isLocked {
             logFailure("lock item", userMessage: "This item could not be locked and is still unlocked. Items you locked before are safe.") {
                 try repository.lock(itemId: item.id, vault: vault)

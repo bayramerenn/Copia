@@ -9,6 +9,7 @@ updated: 2026-12-20
 
 ## Done
 
+- Locked text, rich text and link cards can be edited after Touch ID; the edit is encrypted again right away (2026-12-20). [[locked-items]]
 - Automatic clipboard capture: plain text, rich text, image, file, URL. Password managers' "concealed" content and selected apps are skipped. [[clipboard-capture]], [[changecount-polling]], [[privacy]]
 - The non-focus-stealing panel opened with ⌘⇧V. The selected item is pasted into the previous app. Without Accessibility permission it is only copied. [[panel-and-pasting]], [[non-activating-panel]], [[no-paste-into-finder]]
 - Prefix search with FTS5 and type/app/board filters. There is a LIKE fallback. [[fts5-search]], [[storage-and-search]]
@@ -55,7 +56,7 @@ updated: 2026-12-20
 
 - **Postponed backup tests (the owner said "we'll do it later", 2026-12-17):** (1) restoring on a new Mac or a second user account; seeing that the backup password and the escrow key are set up there automatically, (2) restoring from a backup file that iCloud keeps only in the cloud. [[backup]], [[open-questions]]
 
-- [[open-questions]] → "Risks in the code": especially that the ⌘C shortcut in Settings can stay system-wide. The owner decides which ones get fixed.
+- [[open-questions]] → "Risks in the code": the owner decides which ones get fixed.
 
 ## Waiting on the owner
 

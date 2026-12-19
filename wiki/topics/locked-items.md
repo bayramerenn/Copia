@@ -33,7 +33,7 @@ A sensitive item is locked with ⌘L or by dropping it on a secure board. A lock
 - `contentHash` is replaced with a random value.
 - If a backup password is set, a second encrypted copy of the content (`escrow`) is sealed to the backup key; so that backups can carry the card without Touch ID ([[backup]]).
 - **The title is not encrypted** and stays searchable. Do not write secrets in a title.
-- A locked item cannot be edited in place.
+- A locked text, rich text or link item can be edited (2026-12-20): Touch ID first, the editor shows the decrypted copy from memory, and Save seals the new text (and RTF) right away and renews the escrow copy; nothing plaintext reaches the database, the search index or disk. The editor window is hidden from screen sharing, copies and drags out of it are marked concealed so Copia does not store them, Writing Tools are off for it, and it closes (without saving, with a message) when the session locks, sharing starts, or the item is locked, unlocked or deleted meanwhile. See `ClipRepository.updateLockedText` and `PanelViewModel.beginEdit`.
 
 ## Session (SecuritySession)
 

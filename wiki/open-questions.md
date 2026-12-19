@@ -10,6 +10,7 @@ updated: 2026-12-20
 | Topic | Why it matters | What is needed |
 | --- | --- | --- |
 | Locked card titles | Titles are plain text and searchable on locked cards too ([[board-items-kept]]). If the user writes sensitive information in a title it is not protected. | Confirm that this is a deliberate choice, and show a warning in the UI if needed. |
+| Sparkle signing key seen in a screenshot | The private update-signing key appeared in a screenshot sent to the chat (2026-12-20). Abusing it would also need control of the appcast (the GitHub account), so the risk is low. The owner chose not to rotate it for now. | Rotate later if wanted: new key, one release signed with the old key carrying the new public key ([[distribution]]). |
 | The `paste.sqlite` file name | After the rename ([[open-source-copia]]) the database name stayed old. | Leave it, or become `copia.sqlite` through a migration? |
 
 ## Risks in the code (scan of 2026-12-17)

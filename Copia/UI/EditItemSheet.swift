@@ -15,6 +15,7 @@ struct EditItemSheet: View {
             toolbar
             RichTextEditor(state: editor,
                            initialItem: model.editingItem,
+                           initialRichData: model.editingRichData,
                            onTextChange: { model.editingText = $0 })
                 .background(Color(nsColor: .textBackgroundColor).opacity(0.6))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -22,6 +23,12 @@ struct EditItemSheet: View {
             statsBar
         }
         .frame(minWidth: 480, minHeight: 320)
+        // A decrypted locked item must not stay on screen once sharing starts.
+        .onChange(of: model.isPrivacyMode) { _, sharing in
+            if sharing, model.editingItem?.isLocked == true {
+                model.closeLockedEditor(reason: "The editor was closed because your screen is being shared. Unsaved changes were not kept.")
+            }
+        }
     }
 
     // MARK: Top bar
@@ -130,6 +137,9 @@ final class EditorWindowController {
         window.level = .floating
         window.minSize = NSSize(width: 480, height: 320)
         window.isMovableByWindowBackground = true
+        // Like the panel, keep the editor out of screen sharing and recordings: it
+        // can show a decrypted locked item.
+        window.sharingType = .none
         window.contentView = NSHostingView(rootView: EditItemSheet(model: model))
         window.center()
         NSApp.activate(ignoringOtherApps: true)
@@ -214,6 +224,10 @@ struct RichTextEditor: NSViewRepresentable {
     let state: RichEditorState
     /// The item whose content seeds the editor, or nil for an empty editor.
     let initialItem: ClipItem?
+    /// The formatted (RTF/HTML) content to show, when the caller already has it in
+    /// memory (a revealed locked item, whose blob on disk is encrypted). When `nil`,
+    /// a rich item's formatting is read from its blob file.
+    var initialRichData: Data? = nil
     /// Called with the plain-text string whenever the content changes.
     let onTextChange: (String) -> Void
 
@@ -221,8 +235,26 @@ struct RichTextEditor: NSViewRepresentable {
     /// - Parameter context: The representable context providing the coordinator.
     /// - Returns: The scroll view wrapping the configured text view.
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSTextView.scrollableTextView()
-        let textView = scroll.documentView as! NSTextView
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.borderType = .noBorder
+        let textView = ConcealingTextView(frame: NSRect(origin: .zero, size: scroll.contentSize))
+        textView.minSize = NSSize(width: 0, height: 0)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude,
+                                  height: CGFloat.greatestFiniteMagnitude)
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        scroll.documentView = textView
+        let isLocked = initialItem?.isLocked == true
+        // Copies and drags out of a locked item's editor are marked concealed, so
+        // Copia (and other clipboard managers) do not store the decrypted text.
+        textView.concealsCopies = isLocked
+        if isLocked, #available(macOS 15.0, *) {
+            // Keep decrypted text away from Writing Tools.
+            textView.writingToolsBehavior = .none
+        }
         textView.isRichText = true
         textView.allowsUndo = true
         textView.font = .systemFont(ofSize: 13)
@@ -234,9 +266,10 @@ struct RichTextEditor: NSViewRepresentable {
         // Initial content: load the RTF/HTML payload for rich items, otherwise plain text.
         if let item = initialItem {
             if item.kind == .rich,
-               let path = item.blobPath,
-               let url = BlobStore.absoluteURL(for: path),
-               let data = try? Data(contentsOf: url),
+               // A locked item's blob on disk is encrypted; only use what was revealed.
+               let data = initialRichData ?? (item.isLocked ? nil : item.blobPath
+                   .flatMap(BlobStore.absoluteURL(for:))
+                   .flatMap({ try? Data(contentsOf: $0) })),
                let attributed = NSAttributedString(
                    rtf: data, documentAttributes: nil)
                    ?? NSAttributedString(html: data, documentAttributes: nil) {
@@ -280,5 +313,31 @@ struct RichTextEditor: NSViewRepresentable {
             guard let tv = notification.object as? NSTextView else { return }
             onTextChange(tv.string)
         }
+    }
+}
+
+/// The editor's text view. While it shows a decrypted locked item, everything it
+/// writes to a pasteboard (copy, cut, drag) is marked concealed, so clipboard
+/// managers, Copia included, do not save the text.
+final class ConcealingTextView: NSTextView {
+    /// Whether pasteboard writes are marked concealed.
+    var concealsCopies = false
+
+    /// The nspasteboard.org marker for content that clipboard managers must not store.
+    private static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+
+    /// Writes the selection like a normal text view, then marks it concealed when
+    /// `concealsCopies` is on.
+    /// - Parameters:
+    ///   - pboard: The pasteboard to write to.
+    ///   - types: The types to write.
+    /// - Returns: `true` if the selection was written.
+    override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+        let written = super.writeSelection(to: pboard, types: types)
+        if written, concealsCopies {
+            pboard.addTypes([Self.concealedType], owner: nil)
+            pboard.setData(Data(), forType: Self.concealedType)
+        }
+        return written
     }
 }

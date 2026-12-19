@@ -334,7 +334,7 @@ nonisolated final class ClipRepository: Sendable {
 
         var stalePath: String?
         try queue.write { db in
-            // Locked items are never edited in place; their content is encrypted.
+            // Locked items are edited through `updateLockedText`, which re-encrypts.
             guard var item = try ClipItem.fetchOne(db, key: itemId), !item.isLocked else { return }
             stalePath = item.blobPath
             item.textContent = newText
@@ -486,6 +486,12 @@ nonisolated struct LockedPayload: Codable, Sendable {
     var blobExtension: String?
 }
 
+/// Why an edit of a locked item could not be saved.
+nonisolated enum LockedEditError: Error {
+    /// The item was deleted or its lock removed while it was being edited.
+    case itemChanged
+}
+
 /// A locked item's decrypted content, kept in memory only while the security
 /// session is unlocked and never written to disk.
 nonisolated struct RevealedClip: Sendable {
@@ -533,9 +539,16 @@ extension ClipRepository {
             sealedBlobPath = try BlobStore().save(vault.seal(blobData), fileExtension: "sealed")
         }
         // The escrow copy lets backups include this item without Touch ID.
-        let escrow = try BackupEscrow.seal(EscrowPayload(
-            textContent: item.textContent, previewText: item.previewText,
-            blobData: blobData, blobExtension: blobData == nil ? nil : blobURL?.pathExtension))
+        let escrow: Data?
+        do {
+            escrow = try BackupEscrow.seal(EscrowPayload(
+                textContent: item.textContent, previewText: item.previewText,
+                blobData: blobData, blobExtension: blobData == nil ? nil : blobURL?.pathExtension))
+        } catch {
+            // Do not leave the sealed copy behind when the lock does not happen.
+            if let sealedBlobPath { removeBlobFile(at: sealedBlobPath) }
+            throw error
+        }
 
         do {
             try queue.write { db in
@@ -550,6 +563,67 @@ extension ClipRepository {
                 current.contentHash = "locked:" + UUID().uuidString
                 try current.update(db)
             }
+        } catch {
+            if let sealedBlobPath { removeBlobFile(at: sealedBlobPath) }
+            throw error
+        }
+        if let path = item.blobPath { removeBlobFile(at: path) }
+    }
+
+    /// Replaces the content of a locked text, rich text or link item with edited
+    /// text, encrypting it right away: the new text and RTF never reach the
+    /// database or disk as plaintext. The escrow copy for backups is renewed and
+    /// the old sealed blob is deleted. Sealing uses the vault's public key, so no
+    /// Touch ID is needed here (the edited content was revealed with Touch ID).
+    /// Does nothing if the item is missing or no longer locked.
+    /// - Parameters:
+    ///   - itemId: The identifier of the locked item.
+    ///   - newText: The edited plain text.
+    ///   - rtfData: The edited formatting as RTF, or `nil` for plain text; a text
+    ///     or rich item becomes rich or text accordingly, as in `updateText`.
+    ///   - vault: The vault used for encryption.
+    /// - Throws: A vault, escrow, file or database error, or
+    ///   `LockedEditError.itemChanged` if the item was deleted or unlocked meanwhile;
+    ///   the item keeps its old content in every case.
+    func updateLockedText(itemId: String, newText: String, rtfData: Data?,
+                          vault: SecureVault) throws {
+        guard let item = try queue.read({ try ClipItem.fetchOne($0, key: itemId) }),
+              item.isLocked else { return }
+        let preview = String(newText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))
+        let payload = LockedPayload(textContent: newText, previewText: preview,
+                                    blobExtension: rtfData == nil ? nil : "rtf")
+        let secret = try vault.seal(JSONEncoder().encode(payload))
+        var sealedBlobPath: String?
+        if let rtfData {
+            sealedBlobPath = try BlobStore().save(vault.seal(rtfData), fileExtension: "sealed")
+        }
+        let escrow: Data?
+        do {
+            escrow = try BackupEscrow.seal(EscrowPayload(
+                textContent: newText, previewText: preview,
+                blobData: rtfData, blobExtension: rtfData == nil ? nil : "rtf"))
+        } catch {
+            if let sealedBlobPath { removeBlobFile(at: sealedBlobPath) }
+            throw error
+        }
+
+        do {
+            let updated = try queue.write { db -> Bool in
+                guard var current = try ClipItem.fetchOne(db, key: itemId), current.isLocked else { return false }
+                current.secret = secret
+                current.escrow = escrow
+                current.blobPath = sealedBlobPath
+                if current.kind == .text || current.kind == .rich {
+                    current.kind = rtfData == nil ? .text : .rich
+                }
+                current.lastUsedAt = Date()
+                // As in `lock`: a random hash, so the content cannot be guessed from it.
+                current.contentHash = "locked:" + UUID().uuidString
+                try current.update(db)
+                return true
+            }
+            // Deleted or unlocked while it was being edited: nothing was saved.
+            guard updated else { throw LockedEditError.itemChanged }
         } catch {
             if let sealedBlobPath { removeBlobFile(at: sealedBlobPath) }
             throw error
