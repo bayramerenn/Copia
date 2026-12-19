@@ -113,3 +113,6 @@ Gemini incelemesinden: `Paster.paste`, açılmamış kilitli kartta panoya bir �
 
 ## [2026-12-20] karar | Girişte başlatma ilk açılışta soruluyor
 Copia ilk açılışta kendini sormadan giriş öğesi yapıyordu. Sahip "ilk açılışta sorsun" seçeneğini seçti. Test sırasında iki hata yakalandı: Defaults'un kayıtlı varsayılanları yüzünden ayar hep "değiştirilmiş" görünüyordu, ve ilk hatalı deneme test kopyasını giriş öğesi yaptı; ikisi düzeltildi, test kopyalarının kayıtları kaldırıldı (macOS listesinde kapalı kayıt olarak kalabilirler). Temiz bir test kimliğinde soru çıktı; sahibin kurulumunda çıkmadı. Bkz. [[ayarlar-ve-kisayollar]].
+
+## [2026-12-20] duzeltme | Test kopyası giriş öğeleri listesinde kaldı
+İlk açılış testinden kalan test kopyası, sahibin Giriş Öğeleri listesinde ikinci bir "Copia" olarak göründü. Kayıt kapalı ve işaret ettiği dosya silindi; macOS'un kaydı kaldırmasının tek komut yolu tüm uygulamaların izinlerini sıfırladığı için kullanılmadı, sahibe düğmeyi kapatması önerildi. Bundan sonra bu tür testler farklı bir uygulama adıyla derlenecek. Bkz. [[ayarlar-ve-kisayollar]].

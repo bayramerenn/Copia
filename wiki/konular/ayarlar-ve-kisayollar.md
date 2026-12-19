@@ -38,7 +38,7 @@ Panel içindeki gezinme, ⌘P, ⌘E, ⌘L gibi tuşlar global değildir; panelin
 İlk açılışta "Open Copia at login?" sorusu bir kez gösterilir (`askOnFirstLaunchIfNeeded`). Sahibin kararı: girişe sormadan eklemek bazı kullanıcıları rahatsız eder, ama pano yöneticisi çalışmıyorsa kopyalar kaybolur; ikisinin ortası olarak sormak seçildi. Ayar daha önce Ayarlar'dan değiştirildiyse ya da giriş öğesi zaten kayıtlıysa (eski kurulumlar) soru sorulmaz.
 
 - Tuzak: Defaults kütüphanesi varsayılan değerleri kaydettiği için `UserDefaults.object(forKey:)` hiç `nil` dönmez; "kullanıcı değiştirdi mi" sorusu için yalnızca uygulamanın kalıcı alanına bakılır.
-- Tuzak: Test için ayrı bir paket kimliğiyle açılan Copia kopyası da kendini giriş öğesi olarak kaydedebilir; testten sonra `openAtLogin` kapalıyken bir kez açılıp kaydı kaldırılmalı.
+- Tuzak: Test için ayrı bir paket kimliğiyle açılan Copia kopyası da kendini giriş öğesi olarak kaydedebilir; testten sonra `openAtLogin` kapalıyken bir kez açılıp kaydı kaldırılmalı. Kaldırılsa bile macOS kaydı Sistem Ayarları > Genel > Giriş Öğeleri'nde "Copia" adıyla tutmaya devam ediyor ve gerçek Copia ile karışıyor (2026-12-20'de sahibin listesinde böyle bir kopya kaldı). Bu yüzden ilk açılış testleri farklı bir uygulama adıyla (`PRODUCT_NAME`) derlenmeli; `sfltool resetbtm` tüm uygulamaların izinlerini sıfırladığı için kullanılmamalı.
 
 ## Menü çubuğu simgesi
 
