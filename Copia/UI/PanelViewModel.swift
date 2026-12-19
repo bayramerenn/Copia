@@ -78,11 +78,9 @@ final class PanelViewModel {
 
     /// Detects remote desktop sessions and screen sharing.
     let screenShare = ScreenShareMonitor()
-    /// Whether the user turned the privacy view on by hand (the eye button).
-    var manualPrivacy = false
-    /// Whether card contents are hidden: during screen sharing or a remote session,
-    /// or when turned on by hand. Titles, kinds and source apps stay visible.
-    var isPrivacyMode: Bool { manualPrivacy || screenShare.isScreenShared }
+    /// Whether card contents are hidden: during screen sharing or a remote session.
+    /// Titles, kinds and source apps stay visible.
+    var isPrivacyMode: Bool { screenShare.isScreenShared }
 
     /// A short error shown at the top of the panel, or nil when there is none.
     /// Set through `showError(_:)`, which clears it again after a few seconds.

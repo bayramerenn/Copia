@@ -13,8 +13,8 @@ struct ClipCardView: View {
 
     /// The item to render: the decrypted copy for a revealed locked item, otherwise `item`.
     private var shown: ClipItem { revealed?.item ?? item }
-    /// When set, the content is hidden by the privacy view and this line explains
-    /// why (screen sharing, or turned on by hand); the title, kind and source app
+    /// When set, the content is hidden by the privacy view (screen sharing or a
+    /// remote session) and this line is shown instead; the title, kind and source app
     /// stay visible. `nil` shows the content.
     var maskNote: String? = nil
     /// Whether the privacy view hides the content.

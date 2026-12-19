@@ -95,3 +95,6 @@ Sahip, AnyDesk ile bağlanan kişinin Copia panelini görebildiğini söyledi. �
 
 ## [2026-12-19] is | Ekran paylaşılırken kart içerikleri gizleniyor
 `sharingType = .none` her uzak masaüstü aracında işe yaramadığı için sahibin onayıyla ikinci katman eklendi: ekran izleyici işareti ya da AnyDesk oturum süreci görülünce kart içerikleri gizleniyor, oturum bitince geri geliyor; göz düğmesiyle elle de açılıyor. Claude bir ekran kaydı başlatarak kendiliğinden açılıp kapandığını ve düğmeyi ekranda denedi. Bkz. [[uzak-masaustu]].
+
+## [2026-12-19] karar | Gizli görünümün göz düğmesi kaldırıldı
+Claude gizli görünümü elle açmak için üst şeride bir göz düğmesi eklemişti; sahip amacını anlamadı ve istemedi, kaldırıldı. Gizli görünüm yalnızca ekran paylaşımı ya da uzak bağlantı fark edilince açılıyor. Bkz. [[uzak-masaustu]].

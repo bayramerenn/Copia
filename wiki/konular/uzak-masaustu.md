@@ -25,8 +25,8 @@ Ayrıntılı rapor repo dışında: `/Users/bayrameren/orca/reports/Uzak masaüs
 ## Önlemler
 
 1. Panel `sharingType = .none` ile açılıyor (`Copia/UI/ClipboardPanel.swift`). Ucuz ama garanti değil.
-2. **Gizli görünüm** (`Copia/Security/ScreenShareMonitor.swift`): saniyede bir ekran izleyici işaretine ve AnyDesk `--backend` sürecine bakılır. Biri açıksa kartların içeriği "Hidden" yazısıyla değişir; başlık, tür ve kaynak uygulama görünür kalır, dosya adları ve karakter sayısı gizlenir, düzenleyici açılmaz. İkisi de iki kontrol üst üste kapalıysa içerik geri gelir. Üst şeritteki göz düğmesi gizli görünümü elle açıp kapatır; açıkken turuncudur. Bu katman, `.none`'ın işe yaramadığı araçlarda da içeriği gizler.
-   - Denendi (2026-12-19): ekran kaydı (`screencapture -v`) başlayınca gizli görünüm kendiliğinden açıldı, bitince kapandı; göz düğmesi çalıştı. Tek kare ekran görüntüleri işareti açmıyor.
+2. **Gizli görünüm** (`Copia/Security/ScreenShareMonitor.swift`): saniyede bir ekran izleyici işaretine ve AnyDesk `--backend` sürecine bakılır. Biri açıksa kartların içeriği "Hidden" yazısıyla değişir; başlık, tür ve kaynak uygulama görünür kalır, dosya adları ve karakter sayısı gizlenir, düzenleyici açılmaz. İkisi de iki kontrol üst üste kapalıysa içerik geri gelir. Elle açma düğmesi yok: eklenen göz düğmesini sahip istemedi, kaldırıldı (2026-12-19). Bu katman, `.none`'ın işe yaramadığı araçlarda da içeriği gizler.
+   - Denendi (2026-12-19): ekran kaydı (`screencapture -v`) başlayınca gizli görünüm kendiliğinden açıldı, bitince kapandı. Tek kare ekran görüntüleri işareti açmıyor.
    - Kart başlıkları gizlenmiyor; başlığa gizli bilgi yazılmamalı.
    - Henüz yok: oturum sırasında kilitli kartı panoya yazmadan önce uyarmak (AnyDesk panoyu karşıya aktarıyor).
 
