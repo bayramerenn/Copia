@@ -184,3 +184,6 @@ Sparkle's windows were replaced by a compact card in the top-right corner (Skip 
 
 ## [2026-12-21] work | README header with the new logo and a fresh panel screenshot
 The README now opens with the app icon, a one-line description and a download link. The panel screenshot was retaken from a separate test copy filled with invented sample data (image, link, a Touch ID–locked card, code, rich text, three boards), so none of the owner's clipboard history is in it; the temporary capture patch was reverted and the test copy removed. See [[distribution]].
+
+## [2026-12-21] fix | README screenshot renamed to beat image caching
+The owner still saw the old screenshot after the push, although GitHub served the new file; the cached copy was keyed by the unchanged name. The file is now `docs/panel-1.1.png`, so browsers and GitHub's image proxy fetch it fresh.

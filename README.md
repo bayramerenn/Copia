@@ -11,7 +11,7 @@
 
 A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu bar agent (no Dock icon) and shows your clipboard history in a floating panel with a global shortcut.
 
-![The Copia panel with image, link, Touch ID–locked, code and rich text cards, and board tabs](docs/panel.png)
+![The Copia panel with image, link, Touch ID–locked, code and rich text cards, and board tabs](docs/panel-1.1.png)
 
 ## Features
 

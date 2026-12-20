@@ -9,7 +9,7 @@ updated: 2026-12-21
 
 ## Done
 
-- README: logo header with a download link and a new panel screenshot made from sample data (2026-12-21).
+- README: logo header with a download link and a new panel screenshot made from sample data (2026-12-21; renamed to `docs/panel-1.1.png` so caches show the new one).
 - Update card in the top-right corner, permission guide (card, panel banner, Settings button), first-launch welcome window, bilingual "what's new" after updates (2026-12-21). [[distribution]], [[panel-and-pasting]]
 - Copia checks for updates about once a day by default and asks before installing (2026-12-20). [[distribution-and-updates]]
 - **1.1.0 released** (2026-12-20): locked-item editing and the panel position fixes. The owner updated from 1.0.0 to 1.1.0 with "Check for Updates…": the first end-to-end Sparkle update worked. [[distribution]]
