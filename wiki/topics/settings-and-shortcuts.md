@@ -2,7 +2,7 @@
 purpose: Summarizes where user settings are stored, how global shortcuts are bound and what the Settings screens manage.
 type: topic
 sources: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Settings and shortcuts
@@ -20,7 +20,7 @@ Settings take effect the moment they are read; in most places the value is read 
 Important defaults and why:
 
 - Retention is **unlimited**: nothing is deleted automatically unless the user picks a short period. Pinned items and board items are protected from cleanup ([[storage-and-search]]).
-- Launch at login: asked once on first launch (since 2026-12-20; before that it was on without asking). At launch `LoginItemManager` applies the value to the system.
+- Launch at login: chosen in the welcome window on first launch (since 2026-12-21; from 2026-12-20 it was an alert, before that it was on without asking). At launch `LoginItemManager` applies the value to the system.
 - Privacy keys are defined `nonisolated` because `PasteboardReader` reads them off the main thread. If you use a new key in the reader, do the same.
 
 ## Global shortcuts
@@ -35,7 +35,7 @@ Navigation inside the panel and keys like ⌘P, ⌘E, ⌘L are not global; the p
 
 `Copia/Support/LoginItemManager.swift` adds or removes the app as a login item with `SMAppService.mainApp`. On error it only writes a log. A warning when running from Xcode is normal.
 
-On first launch the "Open Copia at login?" question is shown once (`askOnFirstLaunchIfNeeded`). The owner's decision: adding to login items without asking bothers some users, but if the clipboard manager is not running, copies are lost; asking was chosen as the middle ground. The question is not asked if the setting was already changed in Settings or if the login item is already registered (old installs).
+On first launch the welcome window (`Copia/UI/WelcomeWindow.swift`) shows an "Open at login" switch, on by default; it replaced the "Open Copia at login?" alert on 2026-12-21. Installs that already answered the old question do not see the window (it can be opened from the menu bar icon, "Welcome…"). The owner's decision: adding to login items without asking bothers some users, but if the clipboard manager is not running, copies are lost; asking was chosen as the middle ground. The question is not asked if the setting was already changed in Settings or if the login item is already registered (old installs).
 
 - Pitfall: because the Defaults library registers default values, `UserDefaults.object(forKey:)` never returns `nil`; to find out "did the user change it", only the app's own persisted field is checked.
 - Pitfall: a Copia copy opened with a separate bundle identifier for testing can also register itself as a login item; after the test it must be opened once with `openAtLogin` off to remove the registration. Even when removed, macOS keeps the entry in System Settings > General > Login Items under the name "Copia", and it gets mixed up with the real Copia (such a copy was left in the owner's list on 2026-12-20). So first-launch tests must be built with a different app name (`PRODUCT_NAME`); `sfltool resetbtm` must not be used because it resets the permissions of all apps.

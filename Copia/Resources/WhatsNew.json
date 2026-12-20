@@ -1,0 +1,16 @@
+{
+  "1.1.1": {
+    "en": [
+      "If Copia cannot paste because a macOS permission is missing, it now tells you and opens the right setting.",
+      "A new welcome window shows how to open Copia and sets up pasting and open at login. You can open it any time from the menu bar icon (Welcome…).",
+      "Updates now appear on a small card in the top-right corner. Copia checks once a day and asks before installing.",
+      "After an update, Copia shows what is new, like this."
+    ],
+    "tr": [
+      "Bir macOS izni eksik olduğu için Copia yapıştıramıyorsa artık bunu söylüyor ve doğru ayarı açıyor.",
+      "Yeni karşılama penceresi Copia'nın nasıl açıldığını gösteriyor, yapıştırma iznini ve girişte başlatmayı ayarlıyor. Menü çubuğu simgesinden (Welcome…) istediğin zaman açabilirsin.",
+      "Güncellemeler artık sağ üst köşede küçük bir kartta çıkıyor. Copia günde bir kez bakıyor ve kurmadan önce soruyor.",
+      "Güncellemeden sonra Copia, tıpkı bu kart gibi, yenilikleri gösteriyor."
+    ]
+  }
+}

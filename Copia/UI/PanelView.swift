@@ -31,7 +31,12 @@ struct PanelView: View {
                 .overlay(alignment: .top) {
                     if let message = model.errorMessage {
                         errorBanner(message)
+                    } else if model.needsAccessibility {
+                        accessibilityBanner
                     }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .accessibilityPermissionGranted)) { _ in
+                    model.needsAccessibility = false
                 }
                 .animation(.easeOut(duration: 0.2), value: model.errorMessage)
         }
@@ -459,6 +464,33 @@ struct PanelView: View {
     }
 
     // MARK: Error banner
+
+    /// The lasting banner shown while Copia cannot paste for lack of the
+    /// Accessibility permission, with a button that opens System Settings.
+    private var accessibilityBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "hand.raised.fill")
+            Text("Pasting is off: Copia needs Accessibility permission. Cards are only copied.")
+                .lineLimit(2)
+            Button("Allow…") {
+                AccessibilityGuide.openSettings()
+                AccessibilityGuide.showIfNeeded()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 12, weight: .semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Color.white.opacity(0.9)))
+            .foregroundStyle(Color.black)
+        }
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(Color.orange.opacity(0.92), in: RoundedRectangle(cornerRadius: 10))
+        .shadow(color: .black.opacity(0.25), radius: 6, y: 2)
+        .padding(.top, 6)
+    }
 
     /// A red bar at the top of the card area for failures the user must notice,
     /// such as an item that could not be locked. Click it to dismiss.

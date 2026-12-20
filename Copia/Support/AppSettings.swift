@@ -91,6 +91,17 @@ extension Defaults.Keys {
     /// Whether the pasteboard is cleared shortly after a locked item is pasted or copied.
     static let clearLockedPaste = Key<Bool>("clearLockedPaste", default: true)
 
+    // MARK: Updates
+
+    /// Whether automatic update checks were switched on once for installs made
+    /// before they became the default (some had answered Sparkle's old consent
+    /// prompt with "no").
+    static let didEnableUpdateChecks = Key<Bool>("didEnableUpdateChecks", default: false)
+
+    /// The Copia version that last ran, used to show "what's new" once after an
+    /// update; `nil` before the first launch that recorded it.
+    static let lastLaunchedVersion = Key<String?>("lastLaunchedVersion", default: nil)
+
     // MARK: Panel
 
     /// Where the user last left the panel (moved or resized), as `NSStringFromRect`

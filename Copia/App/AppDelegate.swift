@@ -58,6 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let backupService = BackupService(repository: repository, vault: vault)
             self.backupService = backupService
             AppEnvironment.shared.backupService = backupService
+            // Before Sparkle starts: it tells a fresh install from an update.
+            WhatsNew.showIfUpdated()
             AppEnvironment.shared.updateController = UpdateController()
 
             monitor = ClipboardMonitor(reader: reader, repository: repository)
@@ -79,8 +81,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             observeMenuBarPreference()
             // Sync with settings at launch: login item + prune old items.
-            LoginItemManager.askOnFirstLaunchIfNeeded()
+            // A fresh install gets the welcome window (shortcut, paste permission,
+            // open at login); later launches get the permission card if it is missing.
+            let welcomed = WelcomeWindow.showOnFirstLaunch()
             LoginItemManager.setEnabled(Defaults[.openAtLogin])
+            // Without Accessibility permission Copia can only copy, which looks broken.
+            if !welcomed { AccessibilityGuide.showIfNeeded() }
             pruneHistory()
             startAutoBackup()
         } catch {
@@ -320,6 +326,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                   action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        let welcome = NSMenuItem(title: "Welcome…", action: #selector(showWelcome), keyEquivalent: "")
+        welcome.target = self
+        menu.addItem(welcome)
         if AppEnvironment.shared.updateController?.isAvailable == true {
             let updates = NSMenuItem(title: "Check for Updates…",
                                      action: #selector(checkForUpdates), keyEquivalent: "")
@@ -338,6 +347,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opens the Settings window on the current Space and brings it to the front.
     @objc private func openSettings() {
         SettingsWindow.show()
+    }
+
+    /// Opens the welcome window again (status menu action).
+    @objc private func showWelcome() {
+        WelcomeWindow.show()
     }
 
     /// Checks for a new Copia version now (status menu action).

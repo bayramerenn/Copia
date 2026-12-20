@@ -10,11 +10,19 @@
   Release). While it is empty, update checks are off; release.sh refuses to ship
   such a build.
   SUEnableSystemProfiling: off, so update checks never send a system profile.
+  SUEnableAutomaticChecks: on by default (no consent prompt); Copia checks about
+  once a day and asks the user before installing anything. The user can turn the
+  checks off in Settings.
+  SUAutomaticallyUpdate: off, so an update is never installed without asking.
 -->
 <plist version="1.0">
 <dict>
 	<key>SUFeedURL</key>
 	<string>https://bayramerenn.github.io/Copia-releases/appcast.xml</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<false/>
 	<key>SUEnableSystemProfiling</key>
 	<false/>
 	<key>SUPublicEDKey</key>

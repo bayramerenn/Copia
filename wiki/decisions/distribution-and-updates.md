@@ -20,7 +20,7 @@ updated: 2026-12-20
 - The app may become paid in the future. If the update address were tied to the code repo, updates would stop once the repo went private. A separate release repo and Pages address protect against that; if a domain is bought later it gets attached to Pages and the old address redirects. Details: [[distribution]].
 
 **Consequences:**
-- A second exception to the [[local-only-data]] decision: Copia downloads `appcast.xml` for the update check. No clipboard content, cards or usage information is sent. The automatic check is turned on with the user's permission and can be turned off in Settings.
+- A second exception to the [[local-only-data]] decision: Copia downloads `appcast.xml` for the update check. No clipboard content, cards or usage information is sent. The automatic check is on by default (about once a day) and can be turned off in Settings; a found update is installed only after the user agrees in Sparkle's window. At first it was opt-in through Sparkle's consent prompt; the owner wanted the app itself to ask when an update exists, so on 2026-12-20 the checks became the default and installs that had said "no" were switched on once.
 - No Mac App Store route ([[sandbox-disabled]]).
 
 **Rejected options:**

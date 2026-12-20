@@ -16,9 +16,6 @@ final class Paster {
     private static let concealedType = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
     /// How long a locked item stays on the pasteboard before it is cleared.
     private static let lockedClearDelay: TimeInterval = 60
-    /// Whether the Accessibility permission dialog was already shown since launch;
-    /// it is shown once, not on every paste.
-    private var didPromptForAccessibility = false
 
     /// Creates a paster wired to the given monitor and repository.
     /// - Parameters:
@@ -57,14 +54,10 @@ final class Paster {
         targetApp?.activate()
 
         guard AXIsProcessTrusted() else {
-            // The item was only copied to the pasteboard. Ask for the permission once
-            // per launch; asking on every paste was intrusive, and Settings has a
-            // button to grant it later.
-            if !didPromptForAccessibility {
-                didPromptForAccessibility = true
-                let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-                AXIsProcessTrustedWithOptions(options)
-            }
+            // The item was only copied to the pasteboard. Say why, on the permission
+            // card (it explains the step and opens System Settings); otherwise the
+            // paste just seems not to work.
+            AccessibilityGuide.showIfNeeded()
             return
         }
 

@@ -17,7 +17,7 @@ updated: 2026-12-20
 **Consequences:**
 - No live sync across devices.
 - As of 2026-12-17 there is an optional exception: if the user sets a backup password, Copia writes a password-encrypted backup file to the iCloud Drive folder ([[encrypted-icloud-backup]]). Copia still doesn't go on the network; macOS syncs the file.
-- As of 2026-12-20 there is a second exception: for the update check, Copia downloads only the version list (`appcast.xml`); the automatic check is turned on with the user's permission. Clipboard content is never sent ([[distribution-and-updates]]).
+- As of 2026-12-20 there is a second exception: for the update check, Copia downloads only the version list (`appcast.xml`); the automatic check is on by default (about once a day, since 2026-12-20 at the owner's request) and can be turned off in Settings; an update is installed only after the user agrees. Clipboard content is never sent ([[distribution-and-updates]]).
 
 **Rejected options:** Not recorded.
 

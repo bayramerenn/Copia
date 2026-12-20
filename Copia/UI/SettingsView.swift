@@ -121,6 +121,10 @@ struct GeneralSettingsView: View {
                     Text("Pasting into the active app requires Accessibility permission; until granted, items are only copied to the clipboard.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Button("Open Accessibility Settings…") {
+                        AccessibilityGuide.openSettings()
+                        AccessibilityGuide.showIfNeeded()
+                    }
                 }
 
                 Toggle("Always paste as Plain Text", isOn: $alwaysPlainText)

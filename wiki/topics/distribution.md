@@ -2,7 +2,7 @@
 purpose: Summarizes Copia's release path, the owner's one-time setup tasks and the path to follow if it ever becomes paid.
 type: topic
 sources: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 # Distribution
 
@@ -16,6 +16,14 @@ Claude does not handle passwords, certificates and keys:
 3. An app-specific password for notarization and the `copia-notary` profile via `notarytool store-credentials`.
 4. The update signing key, made with Sparkle's `generate_keys` tool. The private key stays in the keychain; the public key goes into the app's Info.plist. If the private key is lost, no update can ever be sent to existing installs again, so it must be backed up.
 5. The public `Copia-releases` repo, with GitHub Pages enabled.
+
+## Release notes ("what's new")
+
+Every release has user-facing notes in English and Turkish in `Copia/Resources/WhatsNew.json`, approved by the owner before release (rule in CLAUDE.md "Releases"). Copia shows them once after an update, in the user's language, on a card in the top-right corner; they are also the GitHub release notes. `scripts/release.sh` refuses a version without them. The owner chose this over notes on the "Update Available" card, which only says which version is available.
+
+## Update card
+
+Sparkle's standard windows are replaced by one card in the top-right corner (`Copia/Support/UpdateDriver.swift`, `Copia/UI/UpdateCard.swift`): Update Available (Later / Install), Downloading with a progress bar, Preparing, Ready to Install (Later / Restart Now), Installing, Up to Date (only for a check started by hand), Failed. Skip and inline release notes were dropped at the owner's request; only progress cards have a small × that hides them while the work continues.
 
 ## What must not change
 

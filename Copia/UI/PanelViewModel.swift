@@ -79,6 +79,10 @@ final class PanelViewModel {
     /// in memory because its blob on disk is encrypted; `nil` otherwise.
     var editingRichData: Data?
 
+    /// Whether the panel shows the "pasting is off" banner: pasting into the
+    /// active app is chosen but Copia has no Accessibility permission.
+    var needsAccessibility = false
+
     /// Detects remote desktop sessions and screen sharing.
     let screenShare = ScreenShareMonitor()
     /// Whether card contents are hidden: during screen sharing or a remote session.
@@ -327,6 +331,7 @@ final class PanelViewModel {
 
     /// Starts the panel with a clean state on every open (search and filters are reset).
     func resetForShow() {
+        needsAccessibility = AccessibilityGuide.isNeeded
         if !filters.isEmpty { filters = [] }
         if !searchText.isEmpty { searchText = "" }
         // A full reload: boards and filter options may have changed while hidden.

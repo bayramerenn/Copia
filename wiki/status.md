@@ -1,7 +1,7 @@
 ---
 purpose: The answer to "Where are we?"; the project's current stage, what is done and what is next.
 type: status
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 # Where are we?
 
@@ -9,6 +9,8 @@ updated: 2026-12-20
 
 ## Done
 
+- Update card in the top-right corner, permission guide (card, panel banner, Settings button), first-launch welcome window, bilingual "what's new" after updates (2026-12-21). [[distribution]], [[panel-and-pasting]]
+- Copia checks for updates about once a day by default and asks before installing (2026-12-20). [[distribution-and-updates]]
 - **1.1.0 released** (2026-12-20): locked-item editing and the panel position fixes. The owner updated from 1.0.0 to 1.1.0 with "Check for Updates…": the first end-to-end Sparkle update worked. [[distribution]]
 - The panel remembers where the user moved or resized it and stays inside the screen; the default is full width at the bottom edge, 328 pt tall; it can be made smaller (2026-12-20, the owner tried it). [[panel-and-pasting]]
 - Locked text, rich text and link cards can be edited after Touch ID; the edit is encrypted again right away (2026-12-20). [[locked-items]]

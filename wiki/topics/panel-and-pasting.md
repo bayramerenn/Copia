@@ -2,7 +2,7 @@
 purpose: Explains how the floating panel opens, how it is driven from the keyboard and how the selected item is pasted into the previous app.
 type: topic
 sources: ["[[CLAUDE|CLAUDE.md]]", "[[README]]"]
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Panel and pasting
@@ -30,7 +30,7 @@ The panel is built with the `.nonactivatingPanel` style: it can be the key windo
 2. The item's "last used" time is updated.
 3. The target app is brought to the front, 0.15 s is waited, and Cmd+V is pressed with CGEvent.
 
-Generating Cmd+V needs the **Accessibility permission**. Without it the item is only copied to the clipboard and the system permission window is shown once per launch (until 2026-12-20 it opened on every paste); the user pastes it themselves. Cmd+V is also not sent with the "To clipboard" setting or when the target is Finder (Finder turns pasting into file creation).
+Generating Cmd+V needs the **Accessibility permission** (renamed by Apple: "Device Control and Data Access" in macOS 27.0–27.2, "System & App Protection Override" from 27.3, which also lets the user allow only chosen apps). Without it the item is only copied to the clipboard. Since 2026-12-21 Copia says so plainly (`Copia/Support/AccessibilityGuide.swift`): a card in the top-right corner at launch and after a paste that could only copy, an orange banner in the panel, a button in Settings, and step 2 of the first-launch welcome window; each opens the right System Settings pane and notices the grant without a restart. The owner's report that triggered this: Copia was listed and switched on but could not paste, because the entry belonged to an older, differently signed build; removing it with – and adding it again fixed it, and the card says so. Cmd+V is also not sent with the "To clipboard" setting or when the target is Finder (Finder turns pasting into file creation).
 
 Locked items are written with the decrypted content and the "concealed" marker, and the clipboard is cleared after 60 s if wanted. For a concealed locked item the first Return/click only shows the content with Touch ID and does not paste; the user must see what they are going to paste first. Details: [[locked-items]].
 

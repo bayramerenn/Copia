@@ -39,6 +39,13 @@ Data flow:
 
 Most types are `@MainActor`; storage types such as `ClipRepository`, `BlobStore`, and `PasteboardReader` are `nonisolated`/`Sendable`.
 
+## Releases
+
+Every release ships user-facing "what's new" notes, shown once inside the app after the update (`Copia/Support/WhatsNew.swift`) and used as the release notes:
+
+- Before running `scripts/release.sh <version>`, add the version to `Copia/Resources/WhatsNew.json` with an `en` and a `tr` list: one or two short sentences per change, written for users (what they can now do), not commit subjects or internal details.
+- Show the owner both the English and the Turkish text and wait for approval before releasing. The script refuses a version that has no notes in both languages.
+
 ## Documentation Rule
 
 Add an English documentation comment (`///`) to every code element you add or modify: every type (class, struct, enum, protocol, extension), every method and function, every initializer/constructor, every property and field, and every enum case. Docs must explain what the element does, its parameters (`- Parameter`), its return value (`- Returns`), and any errors it throws (`- Throws`). All comments in the codebase — documentation and inline — are in English.

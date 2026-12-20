@@ -172,3 +172,12 @@ The owner tried editing a locked card with Touch ID on the installed build and c
 
 ## [2026-12-20] test | First in-app update: 1.0.0 → 1.1.0
 1.1.0 was released with `scripts/release.sh` (notarized, appcast updated, `v1.1.0` tagged). The owner chose "Check for Updates…" and Copia updated itself to 1.1.0 (build 47); Gatekeeper accepts the updated app. Automatic checks were off on this Mac because the Sparkle consent prompt had been answered "no"; Sparkle checks once a day when they are on. See [[distribution]].
+
+## [2026-12-20] decision | Update checks on by default, install only after asking
+The owner wanted Copia to find new versions by itself and ask the user before installing. Automatic checks (about once a day) are now the default with no consent prompt, automatic installing stays off so Sparkle's window asks first, and installs that had answered the old prompt with "no" get the checks switched on once. The checks can still be turned off in Settings. See [[distribution-and-updates]], [[local-only-data]].
+
+## [2026-12-21] decision | Release notes in two languages, approved before every release
+The owner wanted users to learn what changed, without crowding the update question. Each release now ships English and Turkish notes in `Copia/Resources/WhatsNew.json`, shown once after the update and used as the GitHub release notes; the owner approves them before release, and `release.sh` refuses a version without them (rule added to CLAUDE.md). See [[distribution]].
+
+## [2026-12-21] work | Update card, permission guide and welcome window
+Sparkle's windows were replaced by a compact card in the top-right corner (Skip and release notes removed; only progress cards can be hidden). Because the owner's Copia was listed but could not paste (a stale permission entry from an older signature), Copia now explains a missing paste permission on a card, a panel banner, a Settings button and a first-launch welcome window, using the pane name of the running macOS (Apple renamed it in 27.0 and 27.3, research from Paste's help pages and the Apple forums). The welcome window replaced the open-at-login alert. See [[panel-and-pasting]], [[distribution]], [[settings-and-shortcuts]].

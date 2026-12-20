@@ -4,6 +4,8 @@
 # Usage: scripts/release.sh <version>      e.g. scripts/release.sh 1.0.0
 #
 # What it does:
+#   0. Refuses to run without the version's English and Turkish notes in
+#      Copia/Resources/WhatsNew.json (owner-approved; see CLAUDE.md "Releases").
 #   1. Archives Copia (Release) with the given marketing version and a build
 #      number equal to the commit count, and exports it signed with Developer ID.
 #   2. Notarizes the app with notarytool and staples the ticket.
@@ -38,6 +40,28 @@ cd "$ROOT"
 git rev-parse -q --verify "refs/tags/$TAG" >/dev/null && { echo "Tag $TAG already exists." >&2; exit 1; }
 [[ -f "$RELEASES_DIR/appcast.xml" ]] || { echo "No appcast.xml in $RELEASES_DIR" >&2; exit 1; }
 BUILD="$(git rev-list --count HEAD)"
+
+# Every release needs user-facing notes in English and Turkish, approved by the
+# owner, in the app's WhatsNew.json (shown once after the update, and used as
+# the release notes here).
+NOTES_EN="$(python3 - "$ROOT/Copia/Resources/WhatsNew.json" "$VERSION" en <<'PY'
+import json, sys
+path, version, lang = sys.argv[1:]
+lines = json.load(open(path)).get(version, {}).get(lang) or []
+print("\n".join(line.strip() for line in lines if line.strip()))
+PY
+)"
+NOTES_TR="$(python3 - "$ROOT/Copia/Resources/WhatsNew.json" "$VERSION" tr <<'PY'
+import json, sys
+path, version, lang = sys.argv[1:]
+lines = json.load(open(path)).get(version, {}).get(lang) or []
+print("\n".join(line.strip() for line in lines if line.strip()))
+PY
+)"
+[[ -n "$NOTES_EN" && -n "$NOTES_TR" ]] || {
+  echo "No English and Turkish notes for $VERSION in Copia/Resources/WhatsNew.json; write them and get the owner's approval first." >&2
+  exit 1
+}
 echo "Releasing Copia $VERSION (build $BUILD)"
 
 echo "== Archive"
@@ -70,10 +94,8 @@ URL="https://github.com/$RELEASES_REPO/releases/download/$TAG/$ZIP_NAME"
 MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
 
 echo "== Update appcast"
-# Release notes: commit subjects since the previous tag. They go inline into the
-# appcast so Sparkle's window loads no web page.
-PREVIOUS_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
-NOTES="$(git log --format='%s' ${PREVIOUS_TAG:+$PREVIOUS_TAG..}HEAD | head -40)"
+# Release notes: the English lines from WhatsNew.json, inline in the appcast.
+NOTES="$NOTES_EN"
 python3 - "$RELEASES_DIR/appcast.xml" "$VERSION" "$BUILD" "$URL" "$SIGNATURE_ATTRS" "$MIN_OS" "$NOTES" <<'PY'
 import sys, email.utils, html
 path, version, build, url, sig, min_os, notes = sys.argv[1:]
@@ -97,7 +119,11 @@ PY
 
 echo "== Publish"
 gh release create "$TAG" "$WORK/$ZIP_NAME" --repo "$RELEASES_REPO" \
-  --title "Copia $VERSION" --notes "$NOTES"
+  --title "Copia $VERSION" --notes "$(printf '%s\n' "$NOTES_EN" | sed 's/^/- /')
+
+**Türkçe**
+
+$(printf '%s\n' "$NOTES_TR" | sed 's/^/- /')"
 git -C "$RELEASES_DIR" add appcast.xml
 git -C "$RELEASES_DIR" commit -q -m "Copia $VERSION"
 git -C "$RELEASES_DIR" push -q

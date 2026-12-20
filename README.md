@@ -16,7 +16,7 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 - **Privacy-aware** — content that password managers mark as concealed, transient, or auto-generated is never stored, and you can ignore specific apps entirely. The panel is excluded from screen capture where macOS allows it, and card contents are hidden automatically while the screen is being shared or a remote desktop session (such as AnyDesk) is active.
 - **Retention control** — history is kept forever by default; you can limit it to a day, a week, a month, or a year. Pinned items and items on a board are never pruned. Clear History asks first and keeps them too.
 - **Encrypted iCloud backup** — optionally back up boards and items (locked ones included) up to every 6 hours to iCloud Drive › Copia Backups, encrypted with a backup password you choose, and restore them on another Mac.
-- **Local-only** — everything stays on your Mac in a local SQLite database. No accounts, no telemetry, and nothing you copy ever leaves your Mac. The only network access is the update check, which downloads the list of new versions (you choose whether it runs automatically, and can turn it off in Settings). The optional backup file is written to your iCloud Drive folder and synced by macOS.
+- **Local-only** — everything stays on your Mac in a local SQLite database. No accounts, no telemetry, and nothing you copy ever leaves your Mac. The only network access is the update check, which downloads the list of new versions about once a day (you can turn it off in Settings). The optional backup file is written to your iCloud Drive folder and synced by macOS.
 - **Updates** — Copia can update itself; updates are signed and verified before they are installed.
 
 ## Installation
@@ -26,7 +26,7 @@ A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu ba
 3. Open Copia. It is signed and notarized by Apple, so it opens without a security warning. Copia lives in the menu bar (no Dock icon); press **⌘⇧V** to open the panel.
 4. To paste straight into other apps, allow Copia under **System Settings → Privacy & Security → Accessibility** (see [below](#accessibility-permission-required-for-auto-paste)).
 
-Copia updates itself: on its second launch it asks whether to check for updates automatically, and you can also choose **Check for Updates…** from the menu bar icon's right-click menu or in Settings.
+Copia checks for updates about once a day and asks before installing a new version. You can also choose **Check for Updates…** from the menu bar icon's right-click menu, or turn the checks off in Settings.
 
 ## Requirements
 
