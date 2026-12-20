@@ -181,3 +181,6 @@ The owner wanted users to learn what changed, without crowding the update questi
 
 ## [2026-12-21] work | Update card, permission guide and welcome window
 Sparkle's windows were replaced by a compact card in the top-right corner (Skip and release notes removed; only progress cards can be hidden). Because the owner's Copia was listed but could not paste (a stale permission entry from an older signature), Copia now explains a missing paste permission on a card, a panel banner, a Settings button and a first-launch welcome window, using the pane name of the running macOS (Apple renamed it in 27.0 and 27.3, research from Paste's help pages and the Apple forums). The welcome window replaced the open-at-login alert. See [[panel-and-pasting]], [[distribution]], [[settings-and-shortcuts]].
+
+## [2026-12-21] work | README header with the new logo and a fresh panel screenshot
+The README now opens with the app icon, a one-line description and a download link. The panel screenshot was retaken from a separate test copy filled with invented sample data (image, link, a Touch ID–locked card, code, rich text, three boards), so none of the owner's clipboard history is in it; the temporary capture patch was reverted and the test copy removed. See [[distribution]].

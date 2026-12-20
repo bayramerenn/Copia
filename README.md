@@ -1,8 +1,17 @@
-# Copia
+<p align="center">
+  <img src="docs/icon.png" width="128" height="128" alt="Copia app icon">
+</p>
+
+<h1 align="center">Copia</h1>
+
+<p align="center">
+  A free, open-source clipboard manager for macOS. Everything you copy, one shortcut away.<br>
+  <a href="https://github.com/bayramerenn/Copia-releases/releases/latest"><b>Download the latest version</b></a> · macOS 14 or later
+</p>
 
 A native clipboard manager for macOS, inspired by Paste. Copia runs as a menu bar agent (no Dock icon) and shows your clipboard history in a floating panel with a global shortcut.
 
-![The Copia panel showing image, rich text, and link cards with pinboard tabs](docs/panel.png)
+![The Copia panel with image, link, Touch ID–locked, code and rich text cards, and board tabs](docs/panel.png)
 
 ## Features
 
